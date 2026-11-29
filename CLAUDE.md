@@ -38,6 +38,12 @@ Detectar **por anticipado** hacia dónde rota el dinero institucional y si el en
 - `docs/investigacion_escaner.md`: investigación base (marcos de Bridgewater, Merrill y Fidelity, literatura de NLP, fuentes de datos).
 - `docs/Informe_Escaner_Macro.pdf`: la misma investigación en PDF.
 
+## Decisiones de configuración (2026-11-29)
+- **FRED:** el usuario crea su clave gratuita. FRED la recibe como parámetro en la URL (`api_key=`), no en una cabecera, así que se lee de la **variable de entorno `FRED_API_KEY`**. Nunca se escribe en el código ni en el chat. Si no está definida, se usa como respaldo el CSV público `fredgraph.csv?id=SERIE`.
+- **Noticias:** las clasifica **Claude en cada sesión** con la skill `escaner-noticias` (sin API de pago). El código solo recolecta titulares y métricas de GDELT y RSS.
+- **Frecuencia:** **informe semanal** (domingo, antes de la apertura) y **alertas diarias** solo si una señal cambia de forma importante: cambio de semáforo, extremo de posicionamiento o divergencia nueva.
+- **Tablero:** **página web pública**. Plan: sitio estático (HTML + JSON de datos) publicado en GitHub Pages desde este repositorio, que se actualiza en cada informe. Sin datos personales del usuario en la página.
+
 ## Estado y decisiones (actualizar en cada sesión)
 - 2026-11-29: investigación completada y skills creadas. Pendiente: conectar GitHub (https://claude.ai/connect-github) y subir el repositorio.
 - Próximo paso: implementar el código del escáner (Python): recolectores de datos (FRED, yfinance, CFTC, GDELT), motor de puntuación, informe y tablero.
