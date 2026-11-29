@@ -1,0 +1,44 @@
+# Memoria del proyecto: Escáner Macro S&P 500 / Nasdaq 100
+
+## Quién es el usuario y qué quiere
+- Inversor que decide **por sí mismo** dónde invertir. Claude **solo facilita información, señales y contexto**. Nunca da recomendaciones de compra o venta ni dice "invierte en X". Se presenta en términos de "las señales apuntan a…", "históricamente este régimen favorece…".
+- Idioma: **español**.
+- Activos objetivo: **S&P 500 y Nasdaq 100**, operados mediante **ETFs (SPY, VOO, QQQ)**.
+- Horizonte de decisión: **swing, de 1 a 6 semanas**. El régimen macro, con horizonte de meses, se usa como contexto de fondo.
+- Salida deseada: **ambas**, un tablero web y un informe periódico (PDF o markdown).
+
+## Objetivo del escáner
+Detectar **por anticipado** hacia dónde rota el dinero institucional y si el entorno favorece o perjudica a SPX y NDX. Para eso combina:
+1. Noticias y texto (bancos centrales, macro, resultados), medidas como *sorpresa frente a lo esperado*.
+2. Régimen macro: crecimiento × inflación.
+3. Liquidez y condiciones financieras.
+4. Flujos y posicionamiento (ETF flows, COT, sentimiento).
+5. Internos del mercado (amplitud, concentración, ratios de rotación).
+
+## Principios de análisis (no negociables)
+- **El mercado se mueve con la sorpresa, no con la noticia.** Siempre hay que preguntar: ¿cambia las expectativas? ¿ya está descontado?
+- **Confluencia:** una señal es fuerte solo si coinciden la narrativa, el dato macro, el precio y el flujo. Las divergencias se reportan explícitamente.
+- **Segunda derivada:** importa más la aceleración o desaceleración que el nivel.
+- **Extremos de posicionamiento = contrarios.** Las zonas intermedias no dan señal.
+- **Horizontes separados:** el texto y los flujos actúan en días o semanas, el régimen en meses y el 13F en trimestres.
+- **Honestidad:** se cita la fuente y la fecha de cada dato. Si un dato no se pudo obtener, se dice, no se inventa. Las afirmaciones de boletines o comentarios se marcan como "por verificar".
+
+## Skills del proyecto (`.claude/skills/`)
+| Skill | Uso |
+|---|---|
+| `macro-regime` | Clasificar el régimen crecimiento × inflación y su implicación para SPX/NDX |
+| `liquidez-condiciones` | Liquidez neta de la Fed, rendimientos reales, dólar, crédito, condiciones financieras |
+| `fed-politica-monetaria` | Puntuar el tono halcón/paloma, calendario de eventos, precio implícito de tipos |
+| `escaner-noticias` | Clasificar noticias por canal macro, medir novedad, detectar narrativas emergentes |
+| `flujos-posicionamiento` | Flujos de ETFs, COT (ES/NQ), VIX, put/call, encuestas de sentimiento |
+| `internos-mercado` | Amplitud, concentración Mag7, ratios de rotación sectorial, revisiones de beneficios |
+| `informe-macro` | Orquestador: genera el informe semanal combinando todo con puntuación de confluencia |
+
+## Documentos
+- `docs/investigacion_escaner.md`: investigación base (marcos de Bridgewater, Merrill y Fidelity, literatura de NLP, fuentes de datos).
+- `docs/Informe_Escaner_Macro.pdf`: la misma investigación en PDF.
+
+## Estado y decisiones (actualizar en cada sesión)
+- 2026-11-29: investigación completada y skills creadas. Pendiente: conectar GitHub (https://claude.ai/connect-github) y subir el repositorio.
+- Próximo paso: implementar el código del escáner (Python): recolectores de datos (FRED, yfinance, CFTC, GDELT), motor de puntuación, informe y tablero.
+- Contexto de noviembre de 2026 (fuentes secundarias, **por verificar**): Fed subiendo tipos (3,75-4,00 % y probable subida el 9 de diciembre), bono a 10 años de EE. UU. cerca de 4,9 %, BCE también subiendo, entradas en fondos de acciones, preferencia por bonos cortos y RRP prácticamente en cero.
