@@ -46,5 +46,7 @@ Detectar **por anticipado** hacia dónde rota el dinero institucional y si el en
 
 ## Estado y decisiones (actualizar en cada sesión)
 - 2026-11-29: investigación completada y skills creadas. Pendiente: conectar GitHub (https://claude.ai/connect-github) y subir el repositorio.
+- Red del entorno (Default): se permiten api.stlouisfed.org, fred.stlouisfed.org, query1/query2.finance.yahoo.com, publicreporting.cftc.gov, api.gdeltproject.org, www.federalreserve.gov y www.cboe.com.
+- Clave de FRED verificada y funcionando el 29-11-2026. Está en `.env` (ignorado por git), que se pierde con el contenedor; para que dure, debe estar como variable `FRED_API_KEY` en la configuración del entorno.
 - Próximo paso: implementar el código del escáner (Python): recolectores de datos (FRED, yfinance, CFTC, GDELT), motor de puntuación, informe y tablero.
 - Contexto de noviembre de 2026 (fuentes secundarias, **por verificar**): Fed subiendo tipos (3,75-4,00 % y probable subida el 9 de diciembre), bono a 10 años de EE. UU. cerca de 4,9 %, BCE también subiendo, entradas en fondos de acciones, preferencia por bonos cortos y RRP prácticamente en cero.
