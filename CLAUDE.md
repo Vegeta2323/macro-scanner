@@ -62,4 +62,5 @@ Detectar **por anticipado** hacia dónde rota el dinero institucional y si el en
 - Alertas: notificación push y una sección en el tablero web.
 - Costes que se asumen mientras no conozcamos el bróker: spread de unos 0,30 $/oz y swap de compra de unos −6 % anual.
 - Hecho el 30-11-2026: análisis de caídas de 20 años (`oro/caidas.py`, `oro/entrada_umbral.py`, `oro/resultados/`). De 76 caídas de pico a suelo, el 57 % fueron de 5-10 % y ninguna llegó al 30 %. Mercado bajista actual: −33,9 % desde 5.318 $ (29-01-2026) hasta 3.515 $ (20-11-2026).
-- Siguiente: investigación de estrategias (`oro/investigacion_estrategias.md`), luego el backtest y luego las alertas.
+- 30-11-2026: backtest hecho (`oro/informe_backtest.md`). Candidatas: A, caída del 5 % con filtro de tendencia (stop 3 ATR, salida a 30 sesiones, +0,42 R por operación); B, RSI(2)<10 con filtros de tendencia y macro (+0,28 R, 75 % de acierto). Entrar a −10 % sin filtro pierde. El intradía no muestra ventaja. A y B juntas: unos 1,5 % al año con 1 % de riesgo y máxima caída de −5 %. Hoy los filtros están apagados, así que no hay señal.
+- Siguiente: costes reales del bróker de MT4, Pine Script de A y B para TradingView (el usuario prueba y crea las alertas push), y sección del oro en el tablero web.
