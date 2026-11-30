@@ -55,3 +55,11 @@ Detectar **por anticipado** hacia dónde rota el dinero institucional y si el en
 - Tareas programadas (sesión nueva en cada ejecución): informe semanal los domingos a las 16:43 (trig_01MejZ4ejpXD2UchdNSHrUvd) y alertas de lunes a viernes a las 07:47 (trig_01CaXUXGqXXsWvqXRqPNcz56). No guardan conectores; si una ejecución no logra acceder al repositorio, hay que recrearlas desde la interfaz de rutinas de claude.ai con el repositorio seleccionado.
 - Pendiente: que el usuario guarde `FRED_API_KEY` en la configuración del entorno (sin ella se usa el CSV público de FRED) y mantener `EVENTOS` en `config.py`.
 - Contexto de noviembre de 2026 (fuentes secundarias, **por verificar**): Fed subiendo tipos (3,75-4,00 % y probable subida el 9 de diciembre), bono a 10 años de EE. UU. cerca de 4,9 %, BCE también subiendo, entradas en fondos de acciones, preferencia por bonos cortos y RRP prácticamente en cero.
+
+## Proyecto oro (XAUUSD), iniciado el 2026-11-30 (carpeta `oro/`)
+- Instrumento: **CFD XAUUSD en MetaTrader 4**. Dirección: **solo compras en caídas** (nunca en corto). El robot **solo genera alertas**: ejecuta el usuario.
+- Riesgo: **1 % de la cuenta por operación**. Entradas: comparar escalonada (−5 % y −10 %) frente a entrada única. Estilos: comparar **swing (días a semanas)** frente a **intradía** en el backtest.
+- Alertas: notificación push y una sección en el tablero web.
+- Costes que se asumen mientras no conozcamos el bróker: spread de unos 0,30 $/oz y swap de compra de unos −6 % anual.
+- Hecho el 30-11-2026: análisis de caídas de 20 años (`oro/caidas.py`, `oro/entrada_umbral.py`, `oro/resultados/`). De 76 caídas de pico a suelo, el 57 % fueron de 5-10 % y ninguna llegó al 30 %. Mercado bajista actual: −33,9 % desde 5.318 $ (29-01-2026) hasta 3.515 $ (20-11-2026).
+- Siguiente: investigación de estrategias (`oro/investigacion_estrategias.md`), luego el backtest y luego las alertas.
