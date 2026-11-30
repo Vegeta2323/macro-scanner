@@ -58,7 +58,7 @@ Detectar **por anticipado** hacia dónde rota el dinero institucional y si el en
 
 ## Proyecto oro (XAUUSD), iniciado el 2026-11-30 (carpeta `oro/`)
 - Instrumento: **CFD XAUUSD en MetaTrader 4**. Dirección: **solo compras en caídas** (nunca en corto). El robot **solo genera alertas**: ejecuta el usuario.
-- Riesgo: **1 % de la cuenta por operación**. Entradas: comparar escalonada (−5 % y −10 %) frente a entrada única. Estilos: comparar **swing (días a semanas)** frente a **intradía** en el backtest.
+- Riesgo: **2 % de la cuenta por operación** (decidido el 30-11-2026; antes era 1 %). Con D y E abiertas a la vez, el riesgo total puede llegar al 4 %. Entradas: comparar escalonada (−5 % y −10 %) frente a entrada única. Estilos: comparar **swing (días a semanas)** frente a **intradía** en el backtest.
 - Alertas: notificación push y una sección en el tablero web.
 - Costes que se asumen mientras no conozcamos el bróker: spread de unos 0,30 $/oz y swap de compra de unos −6 % anual.
 - Hecho el 30-11-2026: análisis de caídas de 20 años (`oro/caidas.py`, `oro/entrada_umbral.py`, `oro/resultados/`). De 76 caídas de pico a suelo, el 57 % fueron de 5-10 % y ninguna llegó al 30 %. Mercado bajista actual: −33,9 % desde 5.318 $ (29-01-2026) hasta 3.515 $ (20-11-2026).
@@ -66,4 +66,4 @@ Detectar **por anticipado** hacia dónde rota el dinero institucional y si el en
 - 30-11-2026: probado el filtro COT (CFTC 088691, Managed Money neto / interés abierto, percentil de 3 años). No es robusto: "COT bajo" mejora el R por operación pero con 4-12 operaciones; "COT no alto" empeora; el COT como señal propia pierde en mercados bajistas. Decisión propuesta: mostrarlo solo como contexto en las alertas. Hoy Managed Money está en 25 % del interés abierto: no hay capitulación.
 - TradingView: plan Basic, símbolo OANDA:XAUUSD. Scripts en `oro/tradingview/`: `oro_estrategia_backtest.pine` (backtest de A/B) y `oro_alertas.pine` (una sola alerta con alert() para entradas y salidas, con stop y lotes). Instrucciones en `LEEME.md`. Pine no compilado desde aquí: hay que esperar el resultado del usuario.
 - 30-11-2026: el usuario quiere más beneficio y una relación 1:3 como mínimo. Se añadieron objetivos de 3-5R y caídas desde máximos de 20 y 60 sesiones; el lote se calcula ahora con el precio de la alerta (A pasa a +0,36 R). La mejor estrategia es D: RSI(2)<10 con rendimiento real sin subir en 20 sesiones, stop 1,5 ATR, objetivo 4R y máximo de 30 sesiones (5,7 operaciones al año, +0,67 R, 3,9 R al año, −3,3 R en 2026). E: caída del 5 % con tendencia, stop 2 ATR, objetivo 5R, 120 sesiones. Cartera D+E: 4,5 % al año con 1 % de riesgo (máxima caída −11 %) y 8,3 % con 2 % (−17,5 %). Los scripts de Pine pasan a D y E.
-- Siguiente: capturas de TradingView (D y E), costes reales de MT4 y nivel de riesgo que elija el usuario (1 % o 2 %).
+- Siguiente: capturas de TradingView (D y E), costes reales de MT4.

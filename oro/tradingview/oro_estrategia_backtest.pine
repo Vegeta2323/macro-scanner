@@ -22,7 +22,7 @@ const string OPT_E = "E · Caída 5 % + tendencia · 1:5"
 const string OPT_A = "A · Caída 5 % + tendencia (sin objetivo)"
 const string OPT_B = "B · RSI(2) + tendencia + macro"
 estr    = input.string(OPT_D, "Estrategia", options = [OPT_D, OPT_E, OPT_A, OPT_B])
-riesgo  = input.float(1.0, "Riesgo por operación (%)", minval = 0.1, step = 0.25) / 100
+riesgo  = input.float(2.0, "Riesgo por operación (%)", minval = 0.1, step = 0.25) / 100
 apalMax = input.float(10.0, "Apalancamiento máximo (nominal / capital)", minval = 1)
 desde   = input.time(timestamp("2006-01-01T00:00:00"), "Backtest desde")
 
