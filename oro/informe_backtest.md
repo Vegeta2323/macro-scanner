@@ -57,11 +57,31 @@ R medio por operación (mediana de todas las variantes de stop, objetivo y plazo
 - Rendimiento real a 10 años: +0,10 puntos en 20 días. Dólar: +1,5 %. El **filtro macro también está apagado**.
 - **Ninguna de las estrategias A, B o C daría hoy una alerta de compra.** Históricamente, este es el entorno en el que comprar caídas sin filtro ha perdido dinero (2013-2015).
 
+## Resultado 4: filtro de posicionamiento COT (añadido el 30-11-2026)
+- **Datos:** CFTC Disaggregated, oro COMEX (código 088691), 1.067 informes de jun-2006 a 17-nov-2026. La medida es la posición neta de los gestores especulativos ("Managed Money") dividida por el interés abierto, expresada como percentil de los últimos 3 años. Se usa desde el lunes siguiente a la publicación del viernes. La prueba empieza en jul-2007. Rejilla: `grid_cot.py` → `resultados/grid_cot.csv`.
+- **Filtros probados:** "COT bajo" (percentil ≤ 25, especuladores poco cargados), "COT no alto" (< 75), combinaciones con los filtros de tendencia y macro, y el COT como señal propia (percentil < 10 o < 20).
+
+R medio por operación (mediana de las variantes de stop y plazo):
+
+| Entrada | Sin filtro | COT bajo | COT no alto | Tendencia | Tendencia + COT bajo | Operaciones con COT bajo |
+|---|---|---|---|---|---|---|
+| Caída del 5 % | +0,28 | +0,60 | +0,16 | +0,51 | +0,60 | **solo 7** |
+| Caída del 10 % | −0,22 | −0,12 | −0,24 | −0,08 | +0,15 | **4-12** |
+| Escalera 5 % + 10 % | +0,29 | +0,40 | +0,34 | +0,33 | +0,40 | 7 |
+| RSI(2) < 10 | +0,01 | +0,05 | −0,02 | +0,00 | −0,06 | 30-74 |
+| COT como señal propia (percentil < 10) | −0,48 | | | −0,37 | | 21 |
+
+**Lectura:**
+- **El lado "poco cargado" parece mejorar el resultado por operación, pero con 4-12 operaciones en 19 años no es estadísticamente fiable.** Con los parámetros concretos de la estrategia A, las 5 operaciones con COT bajo dieron −0,19 R de media.
+- **Evitar el posicionamiento saturado ("COT no alto") empeora** las compras tras caídas: en el oro, los especuladores muy cargados acompañan a las tendencias alcistas. En esta muestra no se confirma el principio de "extremo = contrario" en el lado alto.
+- **El COT como señal propia falla en los mercados bajistas.** La capitulación de los especuladores no marcó suelos en 2011-2015 (−11,7 R).
+- **Decisión propuesta:** **no** añadir el COT como filtro obligatorio, porque reduce mucho las señales sin una mejora robusta. Se mostrará en cada alerta como **contexto** ("posicionamiento: bajo, medio o alto").
+- **Hoy:** la posición neta de Managed Money es el 25,2 % del interés abierto (17-11-2026), cerca de su media histórica (22 %). Está en el percentil 25 de 3 años solo porque 2024-2025 tuvo posicionamientos muy altos. **No hay capitulación de los especuladores** pese a la caída del 31 %.
+
 ## Próximos pasos propuestos
 1. Costes reales del bróker de MT4 (spread y swap de XAUUSD) para recalcular.
-2. Opcional: añadir el posicionamiento del COT del oro (gestores) como filtro contrario.
-3. Pasar A y B a **Pine Script** para comprobarlas en TradingView con tu XAUUSD y crear las alertas push.
-4. Añadir la sección del oro al tablero web y a las alertas diarias del escáner.
+2. Pasar A y B a **Pine Script** para comprobarlas en TradingView con tu XAUUSD y crear las alertas push. El COT se incluye como contexto informativo.
+3. Añadir la sección del oro al tablero web y a las alertas diarias del escáner.
 
 ## Archivos
-`motor.py` (motor), `grid_swing.py`, `candidatos.py`, `intradia.py`; resultados en `resultados/` (`candidatos.csv`, `operaciones_*.csv`, `curvas_capital.csv`, `grid_swing.csv`, `grid_intradia.csv`).
+`motor.py` (motor), `grid_swing.py`, `grid_cot.py`, `candidatos.py`, `intradia.py`; resultados en `resultados/` (`candidatos.csv`, `operaciones_*.csv`, `curvas_capital.csv`, `grid_swing.csv`, `grid_intradia.csv`).

@@ -22,7 +22,7 @@ RIESGO = 0.01          # fracción del capital por operación
 APALANC_MAX = 10.0     # tope de nominal/capital (margen de CFD)
 
 
-def cargar(path="data/GC_F.csv", macro="data/macro_fred.csv", desde="2005-01-01"):
+def cargar(path="data/GC_F.csv", macro="data/macro_fred.csv", desde="2005-01-01", cot_path="data/cot_oro.csv"):
     d = pd.read_csv(path, index_col=0, parse_dates=True)[["Open", "High", "Low", "Close"]].dropna()
     d = d[d.index >= desde]
     # Limpia velas imposibles (algunos días de Yahoo traen Open/High/Low a 0 o fuera de rango)
@@ -49,16 +49,30 @@ def cargar(path="data/GC_F.csv", macro="data/macro_fred.csv", desde="2005-01-01"
     d["F_TEND"] = d.SMA200 > d.SMA200.shift(20)                       # media de 200 creciente
     d["F_MACRO"] = (d.RY_CH20 <= 0) & (d.USD_CH20 <= 0)               # rend. real y dólar no suben
     d["F_RY"] = d.RY_CH20 <= 0                                        # solo rendimiento real
+    # COT (CFTC, Disaggregated, oro COMEX 088691): posición neta de Managed Money / interés abierto.
+    # El informe es del martes y se publica el viernes: se usa desde el lunes siguiente (+6 días).
+    try:
+        cot = pd.read_csv(cot_path, index_col=0, parse_dates=True)
+        net = (cot.m_money_positions_long_all - cot.m_money_positions_short_all) / cot.open_interest_all
+        pct = net.rolling(156, min_periods=52).rank(pct=True)          # percentil de 3 años
+        disp = pd.DataFrame({"COT_NET": net, "COT_PCT": pct})
+        disp.index = disp.index + pd.Timedelta(days=6)
+        disp = disp.reindex(d.index.union(disp.index)).ffill().reindex(d.index)
+        d["COT_NET"], d["COT_PCT"] = disp.COT_NET, disp.COT_PCT
+        d["F_COTBAJO"] = d.COT_PCT <= 0.25                             # especuladores poco cargados (contrario alcista)
+        d["F_COTNOALTO"] = d.COT_PCT < 0.75                            # evita posicionamiento saturado
+    except FileNotFoundError:
+        pass
     return d
 
 
 @dataclass
 class Params:
     nombre: str
-    entrada: str = "umbral"        # umbral | escalera | rsi2 | z
+    entrada: str = "umbral"        # umbral | escalera | rsi2 | z | cot (umbral = percentil)
     umbral: float = 0.10           # caída desde el máximo de 252 días
     umbral2: float = 0.10          # segundo tramo de la escalera (el primero usa `umbral`)
-    filtro: str = "ninguno"        # ninguno | tend | macro | ry | tend+macro
+    filtro: str = "ninguno"        # ninguno | tend | macro | ry | cotbajo | cotnoalto, combinables con "+"
     stop_atr: float = 3.0
     objetivo: str = "50"           # 50 | 100 | sma5 | ninguno  (recuperar % de la caída hasta el máximo)
     max_dias: int = 30             # salida por tiempo (sesiones)
@@ -72,11 +86,12 @@ def senales(d: pd.DataFrame, p: Params) -> pd.Series:
         s = d.RSI2 < 10
     elif p.entrada == "z":
         s = (d.Z20 <= -2) & (d.Z20.shift() > -2)
+    elif p.entrada == "cot":                                           # capitulación de especuladores
+        s = (d.COT_PCT <= p.umbral) & (d.COT_PCT.shift() > p.umbral)
     else:
         raise ValueError(p.entrada)
     if p.filtro != "ninguno":
-        cols = ["F_TEND", "F_MACRO"] if p.filtro == "tend+macro" else ["F_" + p.filtro.upper()]
-        for c in cols:
+        for c in ["F_" + f.upper() for f in p.filtro.split("+")]:
             s &= d[c].fillna(False)
     return s.fillna(False)
 
