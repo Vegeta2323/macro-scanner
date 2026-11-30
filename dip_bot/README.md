@@ -12,6 +12,13 @@ dinero real: las órdenes se simulan al cierre de SPY. *No constituye recomendac
 5. Si la reserva lleva 12 meses sin usarse, se invierte completa.
 6. Nunca vende. Los niveles se reinician en cada máximo histórico. Dividendos reinvertidos.
 
+## Alertas
+La tarea diaria envía una **notificación push solo cuando el S&P 500 cruza un nivel de caída** (−10%, −20% o −30%
+desde su máximo). El aviso dice qué nivel se cruzó, la caída exacta y qué parte de la reserva indica la regla, en
+dólares del plan de $100 al mes. El usuario decide y ejecuta la inversión en su propio bróker; el robot no envía
+órdenes y sigue llevando el libro simulado como referencia. El aporte mensual y el límite de 12 meses no generan
+aviso.
+
 ## Archivos
 | Archivo | Contenido |
 |---|---|

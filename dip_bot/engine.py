@@ -65,7 +65,7 @@ def step(st, cfg, date, spx, spy, irx, dividend=0.0):
         order, reason = st["cash"], f"límite de {cfg['meses_max_espera']} meses sin usar la reserva"
     if order > 0.01:
         st["pending"] = order; st["pending_reason"] = reason; st["months_waiting"] = 0
-        ev.append(dict(tipo="ORDEN", fecha=date, monto=round(order, 2), motivo=reason))
+        ev.append(dict(tipo="ORDEN", fecha=date, monto=round(order, 2), reserva_antes=round(st["cash"], 2), motivo=reason))
     st["dd"] = dd
     st["last_date"] = date
     return ev

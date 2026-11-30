@@ -5,7 +5,8 @@ Uso:
   python dip_bot/bot.py --init          crea el estado inicial (máximo histórico y niveles de la caída en curso)
   python dip_bot/bot.py --replay 2006-12-01 2026-11-27   reproduce la estrategia sobre la historia (no guarda nada)
 
-La última línea impresa es `RESULTADO_JSON {...}` con los eventos COMPRA / NIVEL de esta ejecución.
+Por cada cruce de nivel imprime una línea `ALERTA ...`. La última línea es `RESULTADO_JSON {...}` con `alertas`
+(cruces de nivel con el monto que indica la regla) y `avisos` (todos los eventos COMPRA / NIVEL).
 Simulación de la estrategia definida por el usuario; no es una recomendación de inversión.
 """
 import argparse, csv, json, sys
@@ -43,6 +44,29 @@ def run_days(st, df, after=None):
             continue
         events += step(st, CFG, ds, float(r.spx), float(r.spy), float(r.irx), float(r["div"]))
     return events
+
+
+def build_alerts(ev, st):
+    """Una alerta por sesión en la que el S&P 500 cruzó uno o más niveles de caída.
+    Describe lo que indica la regla definida por el usuario; no es una recomendación."""
+    out = []
+    for d in sorted({e["fecha"] for e in ev if e["tipo"] == "NIVEL"}):
+        niveles = [e for e in ev if e["tipo"] == "NIVEL" and e["fecha"] == d]
+        orden = next((e for e in ev if e["tipo"] == "ORDEN" and e["fecha"] == d), None)
+        n0 = niveles[0]
+        monto = orden["monto"] if orden else 0.0
+        reserva = orden["reserva_antes"] if orden else 0.0
+        pct = monto / reserva if reserva > 0 else 0.0
+        nombres = " y ".join(n["nivel"] for n in niveles)
+        pend = [f"-{round(t * 100)}%" for (t, _), h in zip(CFG["niveles"], st["hit"]) if not h]
+        msg = (f"El S&P 500 cruzó tu nivel {nombres} el {d}: está {n0['caida']:.2%} bajo su máximo "
+               f"({n0['indice']:,.2f} frente a {n0['maximo']:,.2f}). Según tu regla corresponde invertir en SPY "
+               f"el {pct:.0%} de la reserva: ${monto:,.2f} de ${reserva:,.2f} (plan de ${CFG['aporte_mensual']:,.0f} al mes). "
+               + (f"Niveles pendientes: {', '.join(pend)}." if pend else "Ya no quedan niveles: los aportes siguientes van completos a SPY."))
+        out.append(dict(fecha=d, niveles=[n["nivel"] for n in niveles], caida=n0["caida"], indice=n0["indice"],
+                        maximo=n0["maximo"], monto=monto, porcentaje_reserva=round(pct, 4), reserva=reserva,
+                        pendientes=pend, mensaje=msg))
+    return out
 
 
 def value(p, spy):
@@ -98,8 +122,11 @@ def daily():
         f"| Orden pendiente para el próximo cierre | ${st['pending']:,.2f} |\n"
         f"| Cartera DCA de referencia | ${vd:,.2f} |\n| Diferencia contra DCA | {(v / vd - 1) if vd else 0:+.2%} |\n")
     avisos = [e for e in ev if e["tipo"] in ("COMPRA", "NIVEL")]
+    alertas = build_alerts(ev, st)
     print(f"Sesiones procesadas hasta {st['last_date']}. Eventos: {len(ev)}. Valor ${v:,.2f} | DCA ${vd:,.2f}")
-    print("RESULTADO_JSON " + json.dumps(dict(ultima_sesion=st["last_date"], avisos=avisos, valor=round(v, 2),
+    for al in alertas:
+        print("ALERTA " + al["mensaje"])
+    print("RESULTADO_JSON " + json.dumps(dict(ultima_sesion=st["last_date"], alertas=alertas, avisos=avisos, valor=round(v, 2),
                                               reserva=round(st["cash"], 2), caida=round(st["dd"], 4)), ensure_ascii=False))
 
 
