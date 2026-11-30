@@ -1,36 +1,37 @@
 //@version=6
 // ============================================================================
-//  Oro · Compra tras caídas — BACKTEST (estrategias A, B, D, E)
+//  Oro · Sistema D/E/G/S — BACKTEST (compras y ventas en corto)
 //  Proyecto macro-scanner (oro/). Solo información; las decisiones son del usuario.
 //  Uso: gráfico OANDA:XAUUSD en velas DIARIAS (1D) → Probador de estrategias.
-//  D (mejor en Python): RSI(2) < 10 + rendimiento real 10a sin subir en 20 sesiones.
-//     Stop 1,5 ATR, objetivo 4R (1:4), salida por tiempo a las 30 sesiones.
-//  E: cierre cruza −5 % bajo el máximo de 252 sesiones + media de 200 subiendo.
-//     Stop 2 ATR, objetivo 5R (1:5), salida por tiempo a las 120 sesiones.
-//  A: como E pero stop 3 ATR, sin objetivo, salida a las 30 sesiones.
-//  B: RSI(2) < 10 + tendencia + macro (rend. real y dólar). Stop 2 ATR, sale al cerrar
-//     sobre la media de 5 o a las 5 sesiones.
+//  D: COMPRA si RSI(2) < 10 y el rendimiento real a 10 años no subió en 20 sesiones. Stop 1,5 ATR, objetivo 4R, 30 sesiones.
+//  E: COMPRA si el cierre cruza −5 % bajo el máximo de 252 y la media de 200 sube. Stop 2 ATR, objetivo 5R, 120 sesiones.
+//  G: COMPRA si el cierre rompe el máximo de 55 sesiones y la media de 200 sube. Stop 1,5 ATR, objetivo 3R, 60 sesiones.
+//  S: VENTA EN CORTO si el cierre cruza −10 % bajo el máximo de 252 y el rendimiento real subió en 20 sesiones.
+//     Stop 1,5 ATR por encima, objetivo 3R por debajo, 60 sesiones.
+//  A/B: estrategias anteriores, como referencia.
 //  Costes: 0,15 $/oz por lado (0,30 $ por operación). El swap nocturno NO se modela.
-//  El lote se calcula con el cierre de la señal (como en la alerta) y se entra en la apertura siguiente.
 // ============================================================================
-strategy("Oro · Compra tras caídas (A/B/D/E)", overlay = true, initial_capital = 100000,
+strategy("Oro · Sistema D/E/G/S", overlay = true, initial_capital = 100000,
      currency = currency.USD, default_qty_type = strategy.fixed, pyramiding = 0,
      commission_type = strategy.commission.cash_per_contract, commission_value = 0.15)
 
-const string OPT_D = "D · RSI(2) + rend. real · 1:4"
-const string OPT_E = "E · Caída 5 % + tendencia · 1:5"
-const string OPT_A = "A · Caída 5 % + tendencia (sin objetivo)"
-const string OPT_B = "B · RSI(2) + tendencia + macro"
-estr    = input.string(OPT_D, "Estrategia", options = [OPT_D, OPT_E, OPT_A, OPT_B])
+const string OPT_D = "D · Compra RSI(2) + rend. real · 1:4"
+const string OPT_E = "E · Compra caída 5 % + tendencia · 1:5"
+const string OPT_G = "G · Compra ruptura máx. 55 + tendencia · 1:3"
+const string OPT_S = "S · CORTO caída 10 % + rend. real ↑ · 1:3"
+const string OPT_A = "A · Compra caída 5 % (sin objetivo)"
+const string OPT_B = "B · Compra RSI(2) + tendencia + macro"
+estr    = input.string(OPT_D, "Estrategia", options = [OPT_D, OPT_E, OPT_G, OPT_S, OPT_A, OPT_B])
 riesgo  = input.float(2.0, "Riesgo por operación (%)", minval = 0.1, step = 0.25) / 100
 apalMax = input.float(10.0, "Apalancamiento máximo (nominal / capital)", minval = 1)
 desde   = input.time(timestamp("2006-01-01T00:00:00"), "Backtest desde")
 
-// --- Indicadores (iguales que oro/motor.py) ---
+// --- Indicadores (iguales que oro/motor_ls.py) ---
 atr    = ta.sma(ta.tr(true), 14)
 sma200 = ta.sma(close, 200)
 sma5   = ta.sma(close, 5)
 max252 = ta.highest(close, 252)
+max55  = ta.highest(close, 55)[1]
 dd     = close / max252 - 1
 rsi2   = ta.rsi(close, 2)
 tend   = sma200 > sma200[20]
@@ -38,16 +39,18 @@ ry     = request.security("FRED:DFII10", "D", close, ignore_invalid_symbol = tru
 usd    = request.security("FRED:DTWEXBGS", "D", close, ignore_invalid_symbol = true)
 ryCh   = ry[1] - ry[21]                // un día de retraso, como en Python
 usdCh  = usd[1] / usd[21] - 1
-ryOK    = not na(ryCh) and ryCh <= 0
-macroOK = ryOK and not na(usdCh) and usdCh <= 0
-cruce5  = dd <= -0.05 and dd[1] > -0.05
+ryBaja  = not na(ryCh) and ryCh <= 0
+rySube  = not na(ryCh) and ryCh > 0
+macroOK = ryBaja and not na(usdCh) and usdCh <= 0
 
-// --- Parámetros de cada estrategia: [señal, stop en ATR, objetivo en R (0 = sin objetivo), máximo de sesiones] ---
-[sigX, kStop, rObj, dias] = switch estr
-    OPT_D => [rsi2 < 10 and ryOK,               1.5, 4.0, 30]
-    OPT_E => [cruce5 and tend,                  2.0, 5.0, 120]
-    OPT_A => [cruce5 and tend,                  3.0, 0.0, 30]
-    => [rsi2 < 10 and tend and macroOK,         2.0, 0.0, 5]
+// --- [señal, dirección, stop en ATR, objetivo en R (0 = sin objetivo), máximo de sesiones] ---
+[sigX, dirX, kStop, rObj, dias] = switch estr
+    OPT_D => [rsi2 < 10 and ryBaja,                          1,  1.5, 4.0, 30]
+    OPT_E => [dd <= -0.05 and dd[1] > -0.05 and tend,        1,  2.0, 5.0, 120]
+    OPT_G => [close > max55 and tend,                        1,  1.5, 3.0, 60]
+    OPT_S => [dd <= -0.10 and dd[1] > -0.10 and rySube,     -1,  1.5, 3.0, 60]
+    OPT_A => [dd <= -0.05 and dd[1] > -0.05 and tend,        1,  3.0, 0.0, 30]
+    => [rsi2 < 10 and tend and macroOK,                      1,  2.0, 0.0, 5]
 esB = estr == OPT_B
 sig = sigX and time >= desde and not na(atr) and bar_index >= 252
 
@@ -55,24 +58,25 @@ sig = sigX and time >= desde and not na(atr) and bar_index >= 252
 var float stopPx = na
 var float objPx  = na
 if sig and strategy.position_size == 0
-    stopPx := close - kStop * atr
-    objPx  := rObj > 0 ? close + rObj * (close - stopPx) : na
-    qty = math.min(strategy.equity * riesgo / (close - stopPx), strategy.equity * apalMax / close)
-    strategy.entry("Compra", strategy.long, qty = qty)
-    strategy.exit("Salida", from_entry = "Compra", stop = stopPx, limit = objPx, comment_loss = "stop", comment_profit = "objetivo")
+    stopPx := close - dirX * kStop * atr
+    objPx  := rObj > 0 ? close + dirX * rObj * kStop * atr : na
+    qty = math.min(strategy.equity * riesgo / (kStop * atr), strategy.equity * apalMax / close)
+    strategy.entry("Pos", dirX == 1 ? strategy.long : strategy.short, qty = qty)
+    strategy.exit("Salida", from_entry = "Pos", stop = stopPx, limit = objPx, comment_loss = "stop", comment_profit = "objetivo")
 
 // --- Gestión de la posición ---
-if strategy.position_size > 0
-    strategy.exit("Salida", from_entry = "Compra", stop = stopPx, limit = objPx, comment_loss = "stop", comment_profit = "objetivo")
+if strategy.position_size != 0
+    strategy.exit("Salida", from_entry = "Pos", stop = stopPx, limit = objPx, comment_loss = "stop", comment_profit = "objetivo")
     barras = bar_index - strategy.opentrades.entry_bar_index(0)
     if esB and close > sma5
-        strategy.close("Compra", comment = "cierre>SMA5", immediately = true)
+        strategy.close("Pos", comment = "cierre>SMA5", immediately = true)
     else if barras >= dias
-        strategy.close("Compra", comment = "tiempo", immediately = true)
+        strategy.close("Pos", comment = "tiempo", immediately = true)
 
 // --- Gráfico ---
 plot(sma200, "Media 200", color.new(color.gray, 0), 1)
-plot(strategy.position_size > 0 ? stopPx : na, "Stop", color.new(color.red, 0), 2, plot.style_linebr)
-plot(strategy.position_size > 0 ? objPx : na, "Objetivo", color.new(color.green, 0), 2, plot.style_linebr)
+plot(strategy.position_size != 0 ? stopPx : na, "Stop", color.new(color.red, 0), 2, plot.style_linebr)
+plot(strategy.position_size != 0 ? objPx : na, "Objetivo", color.new(color.green, 0), 2, plot.style_linebr)
 bgcolor(tend ? na : color.new(color.red, 92), title = "Tendencia bajista")
-plotshape(sig, "Señal", shape.triangleup, location.belowbar, color.new(color.green, 0), size = size.small)
+plotshape(sig and dirX == 1, "Señal de compra", shape.triangleup, location.belowbar, color.new(color.green, 0), size = size.small)
+plotshape(sig and dirX == -1, "Señal de corto", shape.triangledown, location.abovebar, color.new(color.red, 0), size = size.small)

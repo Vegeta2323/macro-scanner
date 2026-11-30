@@ -1,37 +1,45 @@
-# Oro en TradingView: cómo usar los scripts
+# Oro en TradingView: sistema D/E/G/S (compras y ventas en corto)
 
-*Plan TradingView Basic, gráfico **OANDA:XAUUSD** en velas **diarias (1D)**. Solo información y señales: tú decides y ejecutas en MT4.*
+*Plan TradingView Basic, gráfico **OANDA:XAUUSD** en velas **diarias (1D)**. Riesgo por defecto: **2 % por operación**. Solo información y señales: tú decides y ejecutas en MT4.*
+
+| Estrategia | Dirección | Entrada (al cierre diario) | Stop | Objetivo | Máximo |
+|---|---|---|---|---|---|
+| **D** | Compra | RSI(2) < 10 y el rendimiento real a 10 años no subió en 20 sesiones | 1,5 ATR | 4R (1:4) | 30 sesiones |
+| **E** | Compra | Cierre cruza −5 % bajo el máximo de 252 sesiones y la media de 200 sube | 2 ATR | 5R (1:5) | 120 sesiones |
+| **G** | Compra | Cierre rompe el máximo de las 55 sesiones previas y la media de 200 sube | 1,5 ATR | 3R (1:3) | 60 sesiones |
+| **S** | **Venta en corto** | Cierre cruza −10 % bajo el máximo de 252 y el rendimiento real subió en 20 sesiones | 1,5 ATR por encima | 3R por debajo (1:3) | 60 sesiones |
 
 ## 1. Backtest: `oro_estrategia_backtest.pine`
-1. En la versión web o de escritorio de TradingView (el editor de Pine es más cómodo que en el móvil), abre el gráfico **OANDA:XAUUSD** y pon la temporalidad **1D**.
-2. Abajo, abre el **Editor de Pine**, borra el contenido, pega el archivo completo y pulsa **Guardar** y luego **Añadir al gráfico**.
-3. Abre el **Probador de estrategias**. En los ajustes del script (⚙) elige la estrategia: **D** (la mejor, 1:4), **E** (1:5), A o B.
-4. Mándame una captura de **Resumen de rendimiento** y de **Lista de operaciones**, como mínimo para D y E.
+1. En la versión web o de escritorio de TradingView, abre **OANDA:XAUUSD** en **1D**.
+2. Abre el **Editor de Pine**, pega el archivo completo y pulsa **Guardar** y luego **Añadir al gráfico**.
+3. Abre el **Probador de estrategias** y, en los ajustes (⚙), elige D, E, G o S, una cada vez.
+4. Mándame una captura de **Resumen de rendimiento** y de **Lista de operaciones** de cada una.
 
-Referencia de Python (GC=F, 2006-2026, con swap incluido) para comparar:
+Referencia de Python (GC=F, 2006-2026, 2 % de riesgo, con swap) para comparar:
 
-| | Operaciones | Acierto | Factor de beneficio | Ganancia media por operación |
+| | Operaciones | Acierto | Factor de beneficio | R medio |
 |---|---|---|---|---|
-| D · RSI(2) + rend. real · 1:4 | 120 | 47 % | 2,07 | +0,67 R |
-| E · Caída 5 % + tendencia · 1:5 | 39 | 38 % | 2,06 | +0,81 R |
-| A | 44 | 52 % | 1,84 | +0,36 R |
-| B | 57 | 75 % | 3,71 | +0,25 R |
+| D | 120 | 47 % | 1,97 | +0,67 |
+| E | 39 | 38 % | 2,10 | +0,81 |
+| G | 103 | 47 % | 1,97 | +0,65 |
+| S | 34 | 41 % | 1,84 | +0,58 |
 
 Diferencias esperables:
-- TradingView **no cobra el swap**, así que A saldrá algo mejor.
-- OANDA cotiza el contado, unos 40 $ por debajo del futuro. Los umbrales son porcentuales, así que apenas afecta.
+- TradingView no cobra el swap.
+- OANDA cotiza el contado, unos 40 $ por debajo del futuro.
 - El plan Basic carga un número limitado de velas, así que el backtest puede empezar después de 2006.
 
 ## 2. Alertas: `oro_alertas.pine`
 1. Pégalo igual (Editor de Pine → Añadir al gráfico).
-2. En los ajustes (⚙) pon el **tamaño de tu cuenta** y las **onzas por lote** de tu MT4. Suele ser 100, pero compruébalo en MT4: clic derecho en XAUUSD → Especificación → tamaño del contrato.
-3. Crea **una sola alerta**: botón ⏰ → Condición: **"Oro · Alertas D/E"** → **"Cualquier llamada a la función alert()"** → Caducidad: sin límite si el plan lo permite (si no, renuévala cuando caduque) → Notificaciones: **Notificar en la app** (push al móvil).
-4. Recibirás estos avisos:
-   - **SEÑAL D** o **SEÑAL E**, con el precio de cierre, la entrada en la apertura siguiente, el **stop**, el **objetivo** (4R o 5R) y el tamaño en onzas y lotes para el riesgo elegido. En MT4 pon el stop y el objetivo (take profit) en la misma orden.
-   - **SALIDA D** o **SALIDA E**: stop alcanzado, objetivo alcanzado o salida por tiempo.
-5. La tabla arriba a la derecha muestra el estado diario: RSI(2), rendimiento real, caída frente al máximo, tendencia y posiciones simuladas.
+2. En los ajustes (⚙) pon el **tamaño de tu cuenta**, el **riesgo** (2 %) y las **onzas por lote** de tu MT4. Para verlas: clic derecho en XAUUSD → Especificación → tamaño del contrato.
+3. Crea **una sola alerta**: ⏰ → Condición: **"Oro · Alertas D/E/G/S"** → **"Cualquier llamada a la función alert()"** → Notificaciones: **Notificar en la app**.
+4. Avisos que recibirás:
+   - **SEÑAL D, E o G (compra)** o **SEÑAL S (venta en corto)**: entrada en la apertura siguiente, **stop**, **objetivo** y tamaño en onzas y lotes. En MT4 pon el stop y el take profit en la misma orden. En la S, la orden es **Sell**: el stop queda por encima y el take profit por debajo.
+   - **SALIDA D, E, G o S**: stop alcanzado, objetivo alcanzado o salida por tiempo (en ese caso, ciérrala tú).
+5. La tabla arriba a la derecha muestra el estado de los filtros y de las 4 posiciones simuladas.
 
 ## Notas
-- El filtro macro usa los datos de FRED dentro de TradingView (`FRED:DFII10`, rendimiento real a 10 años, y `FRED:DTWEXBGS`, dólar amplio). Si la tabla dice **"sin datos FRED"**, la estrategia D (y la B) no dará señales. Avísame y lo cambio por `TVC:DXY` y el rendimiento a 10 años.
-- El indicador **simula** las posiciones. Si no ejecutas una señal, el indicador seguirá avisando de su salida igualmente.
-- El posicionamiento COT no se incluye como filtro porque no resultó robusto en el backtest. Se mostrará como contexto en el informe semanal.
+- Puede haber hasta 3 posiciones abiertas a la vez (ocurrió el 2,5 % de los días). Con 2 % de riesgo cada una, el riesgo total puede llegar al 6 %.
+- En MT4 hay que permitir posiciones de compra y de venta a la vez. Si tu cuenta es *netting* y no *hedging*, avísame.
+- Si la tabla dice **"sin datos FRED"**, D y S no darán señales. Avísame y lo cambio por otra fuente.
+- El indicador **simula** las posiciones: si no ejecutas una señal, seguirá avisando de su salida igualmente.

@@ -109,10 +109,45 @@ El usuario pide más beneficio y una relación riesgo:beneficio de 1:3 como mín
 - **Estado al 30-11-2026:** RSI(2) = 80 y el rendimiento real a 10 años subió +0,10 en 20 sesiones. No hay señal de D ni de E.
 - Scripts de TradingView actualizados con D y E (`tradingview/`).
 
+## Resultado 6: añadir ventas en corto y compras por ruptura (añadido el 30-11-2026, riesgo del 2 %)
+El usuario pide más beneficio y abre la puerta a operar en corto. El nuevo motor `motor_ls.py` opera en ambas direcciones; reproduce exactamente la estrategia D. Swap supuesto en cortos: −2 % anual. Rejilla de 3.675 variantes (`grid_ls.py` → `resultados/grid_ls.csv`).
+
+**Cortos:** solo 59 de 3.255 variantes ganan tanto dentro como fuera de muestra. Vender rebotes, RSI(2) > 90 o rupturas de mínimos **pierde** en el oro, por su fuerte tendencia alcista de fondo. Hay una excepción coherente con lo visto antes:
+- **S:** vender en corto cuando el oro cruza −10 % bajo su máximo de 1 año y el rendimiento real a 10 años sube. Es el reverso de "comprar a −10 % pierde".
+- Muestra pequeña: 34 operaciones. R medio de +0,76 dentro de muestra, pero solo +0,26 fuera: es la estrategia **menos fiable** del sistema.
+
+**Compras por ruptura (seguimiento de tendencia): las 420 variantes ganan dentro y fuera de muestra.** Es la familia más robusta de todas las probadas.
+
+| Estrategia (`cartera_ls.py`, 2 % de riesgo) | Op. al año | Acierto | Llega al objetivo | R medio | R al año | Máx. caída | Racha de pérdidas | 2011-15 | 2026 |
+|---|---|---|---|---|---|---|---|---|---|
+| D · Compra RSI(2) < 10 + rend. real sin subir (1,5 ATR, 4R, 30 ses.) | 5,7 | 47 % | 26 % | +0,67 | 3,9 | −15 % | 5 | +0,8 R | −3,3 R |
+| E · Compra caída 5 % + tendencia (2 ATR, 5R, 120 ses.) | 1,9 | 38 % | 33 % | +0,81 | 1,5 | −23 % | 9 | −3,4 R | −1,3 R |
+| **G · Compra ruptura del máximo de 55 + tendencia** (1,5 ATR, 3R, 60 ses.) | 4,9 | 47 % | 46 % | +0,65 | 3,2 | −16 % | 7 | −2,3 R | **+2,7 R** |
+| **S · CORTO caída 10 % + rend. real subiendo** (1,5 ATR, 3R, 60 ses.) | 1,6 | 41 % | 41 % | +0,58 | 0,9 | −10 % | 4 | **+13,0 R** | **+2,1 R** |
+
+Correlación mensual de S con las compras: entre −0,13 y −0,02. **S gana justo cuando las compras pierden.**
+
+**Carteras (2 % de riesgo por operación en cada estrategia; `resultados/carteras_ls.csv`):**
+
+| Cartera | Rentabilidad anual media | Máx. caída | Peor año | Mejor año | Años negativos | 2011-15 | 2026 |
+|---|---|---|---|---|---|---|---|
+| **D + E + G + S** | **10,6 %** | −14,0 % | −3,4 % | +28,3 % | **3 de 20** | +2,4 % | +2,5 % |
+| D + G + S | 10,1 % | **−13,2 %** | −3,0 % | +28,9 % | 4 de 20 | +6,3 % | +1,7 % |
+| D + E + G | 10,3 % | −14,7 % | −5,3 % | +32,6 % | 6 de 20 | −6,0 % | +1,9 % |
+| D + E (sistema anterior) | 8,3 % | −17,5 % | −8,6 % | +36,2 % | 6 de 20 | −4,8 % | −4,1 % |
+
+Rentabilidad por año de D+E+G+S: 2007 +28 %, 2008 +19 %, 2009 +28 %, 2010 +3 %, 2011 +22 %, 2012 +1 %, 2013 +5 %, 2014 −3 %, 2015 +1 %, 2016 +5 %, 2017 +5 %, 2018 −3 %, 2019 +18 %, 2020 +27 %, 2021 +1 %, 2022 +5 %, 2023 −2 %, 2024 +8 %, 2025 +27 %, 2026 +2 %.
+
+**Lectura:**
+- Añadir **G** (comprar rupturas) sube la rentabilidad. Añadir **S** (corto) apenas la sube, pero **reduce los años negativos de 6 a 3** y convierte en positivos los mercados bajistas de 2011-2015 y 2026.
+- Posiciones simultáneas: el 30 % de los días no hay ninguna abierta, el 51 % hay 1, el 17 % hay 2 y el 2,5 % hay 3. Nunca hubo 4. Riesgo total máximo: 6 %.
+- Riesgo de sobreajuste: se eligió entre miles de variantes. G y D son robustas en sus familias. S no lo es; tiene lógica económica, pero su resultado fuera de muestra es débil.
+- **Estado al 30-11-2026:** no hay señal. RSI(2) = 80, la tendencia es bajista, el cierre (3.680 $) está lejos del máximo de 55 sesiones (4.425 $) y S ya operó y salió en objetivo (+2,9 R, abr-jun 2026).
+
 ## Próximos pasos propuestos
 1. Costes reales del bróker de MT4 (spread y swap de XAUUSD) para recalcular.
 2. Pasar A y B a **Pine Script** para comprobarlas en TradingView con tu XAUUSD y crear las alertas push. El COT se incluye como contexto informativo.
 3. Añadir la sección del oro al tablero web y a las alertas diarias del escáner.
 
 ## Archivos
-`motor.py` (motor), `grid_swing.py`, `grid_cot.py`, `grid_r3.py`, `cartera_r.py`, `candidatos.py`, `intradia.py`; resultados en `resultados/` (`candidatos.csv`, `operaciones_*.csv`, `curvas_capital.csv`, `grid_swing.csv`, `grid_intradia.csv`).
+`motor.py` (motor), `grid_swing.py`, `grid_cot.py`, `grid_r3.py`, `cartera_r.py`, `motor_ls.py`, `grid_ls.py`, `cartera_ls.py`, `candidatos.py`, `intradia.py`; resultados en `resultados/` (`candidatos.csv`, `operaciones_*.csv`, `curvas_capital.csv`, `grid_swing.csv`, `grid_intradia.csv`).
