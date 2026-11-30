@@ -12,7 +12,12 @@ description: Orquestador del escáner. Genera el informe macro semanal (o bajo d
 - Idioma: español.
 
 ## Pasos
-1. **Datos:** si el código del escáner existe (`scanner/`), ejecútalo. Si no, busca los datos con las herramientas disponibles (WebSearch, FRED, yfinance).
+1. **Datos cuantitativos:** `python -m scanner.run semanal --sin-noticias` (o `diario`). Lee `data/latest.json` y revisa `errores`.
+1b. **Pilares cualitativos (los haces tú):**
+   - Noticias: busca con WebSearch las noticias de la semana (mercado, Fed, IA y semiconductores, crédito, comercio, petróleo), clasifícalas con la skill `escaner-noticias` y escribe `data/manual/noticias.json` con `fecha`, `SPX`, `NDX` (de −2 a +2), `narrativas` (tema, lectura, SPX, NDX, novedad, confirmado), `alertas` y `fuentes` (URLs).
+   - Fed: lee los comunicados, minutas y discursos recientes con la skill `fed-politica-monetaria` y escribe `data/manual/fed_tono.json` con `fecha`, `tono` (−2 paloma a +2 halcón) y `resumen` con fuentes.
+   - Después: `python -m scanner.run semanal --cache`.
+   - Actualiza `EVENTOS` en `scanner/config.py` si el calendario está desfasado.
 2. Ejecuta mentalmente cada skill y obtén su puntuación de −2 a +2 por índice:
    | Pilar | Skill | Peso swing |
    |---|---|---|

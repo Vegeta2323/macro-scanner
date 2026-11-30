@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Escáner Macro SPX·NDX</title>
+<meta name="description" content="Régimen macro, liquidez, política monetaria, flujos y rotación del dinero para el S&P 500 y el Nasdaq 100.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Mesa de análisis: papel frío y tinta azul; el cobre (guiño al ratio cobre/oro) es el único acento. Resumen arriba, detalle abajo. */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --ink:#122033; --muted:#5b6878; --line:#d6dde5;
+  --accent:#b5652b; --accent-soft:#f3e3d6;
+  --good:#1f7a4d; --warn:#a8790f; --bad:#b3362f;
+  --good-bg:#e1f1e8; --warn-bg:#f6eccf; --bad-bg:#f7e0de;
+  --s1:#1d4f7a; --s2:#b5652b;
+  --f-display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1620; --panel:#16202c; --ink:#e4e9ef; --muted:#93a0b0; --line:#2a3646;
+  --accent:#d98a4e; --accent-soft:#3a2a1f;
+  --good:#4cc08a; --warn:#e0b04a; --bad:#ef6f66;
+  --good-bg:#16352a; --warn-bg:#3a3018; --bad-bg:#3d1f1d;
+  --s1:#6fa8dc; --s2:#d98a4e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1620; --panel:#16202c; --ink:#e4e9ef; --muted:#93a0b0; --line:#2a3646;
+  --accent:#d98a4e; --accent-soft:#3a2a1f;
+  --good:#4cc08a; --warn:#e0b04a; --bad:#ef6f66;
+  --good-bg:#16352a; --warn-bg:#3a3018; --bad-bg:#3d1f1d;
+  --s1:#6fa8dc; --s2:#d98a4e; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:24px 40px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:20px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:.01em}
+h1{font-size:clamp(1.6rem,3.5vw,2.2rem);font-weight:700}
+h2{font-size:1.15rem;font-weight:600}
+.eyebrow{font:500 .72rem/1 var(--f-mono);text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:14px}
+header .meta{display:grid;gap:4px;text-align:right;font-size:.85rem;color:var(--muted)}
+.grid{display:grid;gap:20px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;display:grid;gap:14px;align-content:start;min-width:0}
+.panel>.head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.idx{display:grid;gap:14px}
+.idx .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.score{font:600 2.6rem/1 var(--f-mono);font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:6px;font:600 .78rem/1 var(--f-mono);text-transform:uppercase;letter-spacing:.08em;padding:6px 10px;border-radius:999px}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.pill.good{color:var(--good);background:var(--good-bg)} .pill.warn{color:var(--warn);background:var(--warn-bg)} .pill.bad{color:var(--bad);background:var(--bad-bg)}
+.gauge{position:relative;height:30px}
+.gauge .track{position:absolute;inset:10px 0 auto;height:10px;border-radius:5px;
+  background:linear-gradient(90deg,var(--bad-bg) 0 31.25%,var(--warn-bg) 31.25% 68.75%,var(--good-bg) 68.75%)}
+.gauge .mark{position:absolute;top:4px;width:4px;height:22px;background:var(--ink);border-radius:2px;transform:translateX(-50%)}
+.ticks{position:relative;height:14px;font:.7rem var(--f-mono);color:var(--muted)}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.ticks span:first-child{transform:none}.ticks span:last-child{transform:translateX(-100%)}
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:minmax(0,170px) 1fr 52px;gap:10px;align-items:center;font-size:.86rem}
+.bar .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.bar .tr{position:relative;height:12px;background:linear-gradient(90deg,transparent calc(50% - .5px),var(--line) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px))}
+.bar .fill{position:absolute;top:1px;height:10px;border-radius:2px}
+.bar .v{text-align:right;font:.82rem var(--f-mono);font-variant-numeric:tabular-nums}
+.alerts{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.alerts li{display:grid;grid-template-columns:4px 1fr;gap:10px;font-size:.9rem;line-height:1.4}
+.alerts li::before{content:"";border-radius:2px;background:var(--muted)}
+.alerts li.alta::before{background:var(--bad)} .alerts li.media::before{background:var(--warn)} .alerts li.evento::before{background:var(--accent)}
+.alerts .lvl{font:500 .68rem var(--f-mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted);display:block}
+svg{display:block;width:100%;height:auto;max-width:100%}
+svg text{fill:var(--muted);font:11px var(--f-mono)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th{font:500 .7rem var(--f-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+td.r,th.r{text-align:right}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.legend{display:flex;gap:14px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.note{font-size:.8rem;color:var(--muted);max-width:75ch}
+.quad-probs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.quad-probs div{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font-size:.82rem;display:grid;gap:2px}
+.quad-probs div.top{border-color:var(--accent);background:var(--accent-soft)}
+.quad-probs b{font:600 1.1rem var(--f-mono)}
+.tabs{display:flex;gap:6px}
+.tabs button{font:500 .75rem var(--f-mono);letter-spacing:.06em;border:1px solid var(--line);background:transparent;color:var(--ink);padding:5px 10px;border-radius:4px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+footer{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;display:grid;gap:6px}
+@media (max-width:520px){.bar{grid-template-columns:minmax(0,110px) 1fr 46px}.score{font-size:2.1rem}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const DATA = /*__DATA__*/null;
+const R = DATA.r, H = DATA.hist || [];
+const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content; };
+const f2 = (v, d=2) => v == null ? 'n/d' : (v > 0 ? '+' : '') + Number(v).toFixed(d);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cls = (v) => v == null ? '' : v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+const sem = (v) => v >= .75 ? ['good','Favorable'] : v <= -.75 ? ['bad','Desfavorable'] : ['warn','Mixto'];
+
+function bar(label, v, max=2){
+  if (v == null) return `<div class="bar"><span class="lab">${esc(label)}</span><span class="tr"></span><span class="v">n/d</span></div>`;
+  const w = Math.min(Math.abs(v)/max, 1) * 50, left = v >= 0 ? 50 : 50 - w;
+  const col = v >= 0 ? 'var(--good)' : 'var(--bad)';
+  return `<div class="bar"><span class="lab" title="${esc(label)}">${esc(label)}</span><span class="tr"><span class="fill" style="left:${left}%;width:${w}%;background:${col}"></span></span><span class="v ${cls(v)}">${f2(v)}</span></div>`;
+}
+
+function line(series, {h=200, fmt=(v)=>v.toFixed(0), zero=false}={}){
+  const W = 640, P = {l:52, r:14, t:12, b:24};
+  const all = series.flatMap(s => s.pts.map(p => p[1])).filter(v => v != null);
+  if (!all.length) return '<p class="note">Sin datos.</p>';
+  let lo = Math.min(...all), hi = Math.max(...all); if (zero){ lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+  const pad = (hi - lo) * .08 || 1; lo -= pad; hi += pad;
+  const n = Math.max(...series.map(s => s.pts.length));
+  const x = i => P.l + i * (W - P.l - P.r) / Math.max(n - 1, 1);
+  const y = v => P.t + (hi - v) * (h - P.t - P.b) / (hi - lo);
+  let g = '';
+  for (let k = 0; k <= 4; k++){ const v = lo + (hi - lo) * k / 4;
+    g += `<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${P.l-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`; }
+  if (zero) g += `<line x1="${P.l}" x2="${W-P.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)" stroke-dasharray="3 3"/>`;
+  const p0 = series[0].pts, idx = [0, Math.floor((n-1)/2), n-1];
+  idx.forEach((i, j) => { if (p0[i]) g += `<text x="${x(i)}" y="${h-6}" text-anchor="${['start','middle','end'][j]}">${p0[i][0]}</text>`; });
+  for (const s of series){
+    const d = s.pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join('');
+    if (s.area) g += `<path d="${d}L${x(s.pts.length-1)},${h-P.b}L${x(0)},${h-P.b}Z" fill="${s.color}" fill-opacity=".10"/>`;
+    g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2"/>`;
+    const L = s.pts[s.pts.length-1]; g += `<circle cx="${x(s.pts.length-1)}" cy="${y(L[1])}" r="3.5" fill="${s.color}"/>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${h}" role="img">${g}</svg>`;
+}
+
+function quadrant(gr, inf){
+  const S = 260, c = S/2, k = (S/2 - 18);
+  const px = c + Math.max(-1, Math.min(1, gr ?? 0)) * k, py = c - Math.max(-1, Math.min(1, inf ?? 0)) * k;
+  const lab = (x, y, t, a) => `<text x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
+  return `<svg viewBox="0 0 ${S} ${S}" role="img" aria-label="Posición en el mapa crecimiento-inflación" style="max-width:300px;margin:auto">
+    <rect x="1" y="1" width="${S-2}" height="${S-2}" fill="none" stroke="var(--line)"/>
+    <line x1="${c}" x2="${c}" y1="0" y2="${S}" stroke="var(--line)"/><line y1="${c}" y2="${c}" x1="0" x2="${S}" stroke="var(--line)"/>
+    ${lab(S-8,16,'SOBRECALENT.','end')}${lab(8,16,'ESTANFLACIÓN','start')}${lab(8,S-8,'DESACELERACIÓN','start')}${lab(S-8,S-8,'GOLDILOCKS','end')}
+    ${lab(c+4,c-6,'↑ inflación','start')}${lab(S-8,c+14,'crecimiento →','end')}
+    <circle cx="${px}" cy="${py}" r="16" fill="var(--accent)" fill-opacity=".18"/><circle cx="${px}" cy="${py}" r="6" fill="var(--accent)"/></svg>`;
+}
+
+function kv(obj){
+  return `<div class="tbl"><table><tbody>${Object.entries(obj).filter(([k,v]) => typeof v !== 'object' || v === null)
+    .map(([k,v]) => `<tr><td>${esc(k)}</td><td class="r num">${typeof v === 'number' ? (Math.abs(v) >= 100 ? v.toLocaleString('es') : v) : esc(v ?? 'n/d')}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function render(){
+  const P = R.pilares, C = R.compuesto;
+  const app = document.getElementById('app');
+  app.append($(`<header><div><div class="eyebrow">Escáner macro · horizonte de 1 a 6 semanas</div><h1>S&amp;P 500 y Nasdaq 100</h1></div>
+    <div class="meta"><span>Informe del <b class="num">${R.fecha}</b></span><span>Precios al <span class="num">${R.datos_hasta.precios}</span></span></div></header>`));
+
+  // Semáforo por índice
+  let cards = '';
+  for (const [k, name, etf] of [['SPX','S&P 500','SPY · VOO'],['NDX','Nasdaq 100','QQQ']]){
+    const c = C[k], [sc, st] = sem(c.compuesta), pos = (c.compuesta + 2) / 4 * 100;
+    cards += `<section class="panel idx"><div class="top"><div><div class="eyebrow">${etf}</div><h2>${name}</h2></div><span class="pill ${sc}">${st}</span></div>
+      <div class="top"><span class="score ${cls(c.compuesta)}">${f2(c.compuesta)}</span><span class="note">Confluencia <b class="num">${c.confluencia}</b> pilares</span></div>
+      <div><div class="gauge"><div class="track"></div><div class="mark" style="left:${Math.max(0,Math.min(100,pos))}%"></div></div>
+      <div class="ticks"><span style="left:0">−2</span><span style="left:31.25%">−0,75</span><span style="left:50%">0</span><span style="left:68.75%">+0,75</span><span style="left:100%">+2</span></div></div>
+      <div class="bars">${Object.entries(c.pilares).map(([p, v]) => bar(p, v)).join('')}${(c.faltantes||[]).map(p => bar(p + ' (sin dato)', null)).join('')}</div></section>`;
+  }
+  app.append($(`<div class="grid g2">${cards}</div>`));
+
+  // Régimen + alertas
+  const rg = P.regimen, probs = Object.entries(rg.probabilidades);
+  app.append($(`<div class="grid g2">
+    <section class="panel"><div class="head"><h2>Régimen macro</h2><span class="eyebrow">crecimiento × inflación</span></div>
+      ${quadrant(rg.crecimiento, rg.inflacion)}
+      <div class="quad-probs">${probs.map(([q, p], i) => `<div class="${i===0?'top':''}"><span>${esc(q)}</span><b>${p}%</b></div>`).join('')}</div>
+      <p class="note">Crecimiento <span class="num ${cls(rg.crecimiento)}">${f2(rg.crecimiento)}</span> · Inflación <span class="num ${cls(rg.inflacion)}">${f2(rg.inflacion)}</span>. Escala −1 a +1; mide la dirección frente a la tendencia reciente.</p></section>
+    <section class="panel"><div class="head"><h2>Alertas</h2><span class="eyebrow">${R.alertas.length} activas</span></div>
+      <ul class="alerts">${R.alertas.map(a => `<li class="${a.nivel}"><div><span class="lvl">${esc(a.nivel)}</span>${esc(a.texto)}</div></li>`).join('') || '<li><div>Sin alertas.</div></li>'}</ul>
+      <div><div class="eyebrow" style="margin-bottom:8px">Calendario</div>
+      <div class="tbl"><table><tbody>${(R.eventos||[]).map(e => `<tr><td class="num">${e.fecha}</td><td>${esc(e.evento)}</td></tr>`).join('')}</tbody></table></div></div></section></div>`));
+
+  // Rotación
+  const rot = R.rotacion, mx = Math.max(...rot.map(x => Math.abs(x.score)), 1);
+  app.append($(`<section class="panel"><div class="head"><h2>Hacia dónde rota el dinero</h2><span class="eyebrow">fuerza relativa frente a SPY</span></div>
+    <div class="grid g2"><div class="bars">${rot.map(x => bar(`${x.ticker} · ${x.nombre}`, x.score, mx)).join('')}</div>
+    <div class="tbl"><table><thead><tr><th>Vehículo</th><th class="r">Rel. 4s %</th><th class="r">Rel. 12s %</th><th class="r">Presión</th></tr></thead><tbody>
+    ${rot.map(x => `<tr><td>${esc(x.ticker)} <span class="note">${esc(x.nombre)}</span></td><td class="r num ${cls(x.rel4s)}">${f2(x.rel4s)}</td><td class="r num ${cls(x.rel12s)}">${f2(x.rel12s)}</td><td class="r num ${cls(x.presion)}">${f2(x.presion)}</td></tr>`).join('')}
+    </tbody></table></div></div>
+    <p class="note">Puntuación = 50 % fuerza relativa a 4 semanas, 30 % a 12 semanas y 20 % presión compradora (proxy por volumen, no flujo real de ETF), normalizadas entre vehículos.</p></section>`));
+
+  // Gráficos
+  const base = (pts) => { const b = pts[0][1]; return pts.map(p => [p[0], (p[1]/b - 1) * 100]); };
+  const spy = base(R.historia.SPY), qqq = base(R.historia.QQQ);
+  const liq = P.liquidez.serie_liquidez || [];
+  app.append($(`<div class="grid g2">
+    <section class="panel"><div class="head"><h2>SPY y QQQ</h2><span class="eyebrow">rentabilidad acumulada, 12 meses</span></div>
+      <div class="legend"><span><i style="background:var(--s1)"></i>SPY</span><span><i style="background:var(--s2)"></i>QQQ</span></div>
+      ${line([{pts: spy, color: 'var(--s1)'}, {pts: qqq, color: 'var(--s2)'}], {fmt: v => v.toFixed(0) + '%', zero: true})}</section>
+    <section class="panel"><div class="head"><h2>Liquidez neta de la Fed</h2><span class="eyebrow">activos − TGA − repo inverso, miles de millones $</span></div>
+      ${line([{pts: liq, color: 'var(--s1)', area: true}], {fmt: v => (v/1000).toFixed(2) + 'T'})}
+      <p class="note">Convención de mercado, no serie oficial. Datos semanales (miércoles), FRED.</p></section></div>`));
+  if (H.length > 1){
+    app.append($(`<section class="panel"><div class="head"><h2>Historial de la puntuación compuesta</h2><span class="eyebrow">−2 a +2</span></div>
+      <div class="legend"><span><i style="background:var(--s1)"></i>S&amp;P 500</span><span><i style="background:var(--s2)"></i>Nasdaq 100</span></div>
+      ${line([{pts: H.map(h => [h.fecha, h.SPX_compuesta]), color: 'var(--s1)'}, {pts: H.map(h => [h.fecha, h.NDX_compuesta]), color: 'var(--s2)'}], {fmt: v => v.toFixed(1), zero: true})}</section>`));
+  }
+
+  // Detalle por pilar
+  const comp = (o) => `<div class="bars">${Object.entries(o).map(([k, v]) => bar(k, v, 1)).join('')}</div>`;
+  const nw = P.noticias;
+  app.append($(`<div class="grid g3">
+    <section class="panel"><h2>Liquidez y condiciones</h2>${comp(P.liquidez.componentes)}${kv(P.liquidez.metricas)}</section>
+    <section class="panel"><h2>Política monetaria</h2>${comp(P.politica.componentes)}${kv(Object.fromEntries(Object.entries(P.politica.metricas).filter(([k]) => k !== 'Tono Fed')))}
+      ${P.politica.metricas['Tono Fed'] ? `<p class="note">Lectura del tono de la Fed (${esc(P.politica.metricas['Tono Fed'].fecha)}): ${esc(P.politica.metricas['Tono Fed'].resumen || '')}</p>` : ''}</section>
+    <section class="panel"><h2>Régimen: componentes</h2>${Object.entries(rg.componentes).map(([g, o]) => `<div class="eyebrow">${esc(g)}</div>${comp(o)}`).join('')}</section>
+    <section class="panel" id="flujos"><div class="head"><h2>Flujos y posicionamiento</h2><div class="tabs" role="group" aria-label="Índice">
+      <button type="button" id="tab-spx" aria-pressed="true">SPX</button><button type="button" id="tab-ndx" aria-pressed="false">NDX</button></div></div>
+      <div id="flujos-bars">${comp(P.flujos.componentes.SPX)}</div>${kv(P.flujos.metricas)}</section>
+    <section class="panel"><h2>Internos y rotación</h2>${comp(P.internos.componentes.SPX)}<div class="eyebrow">Nasdaq 100</div>${comp(P.internos.componentes.NDX)}
+      ${kv(P.internos.metricas['Ratios risk-on/off 4s (%)'])}</section>
+    <section class="panel"><h2>Narrativas</h2>${nw.narrativas && nw.narrativas.length ? `<p class="note">Clasificación del ${esc(nw.fecha)}</p><ul class="alerts">${nw.narrativas.map(n => `<li class="${(n.NDX ?? 0) < 0 ? 'media' : 'info'}"><div><b>${esc(n.tema)}</b> · ${esc(n.lectura || '')}<span class="lvl">SPX ${f2(n.SPX)} · NDX ${f2(n.NDX)} · ${esc(n.novedad || '')}</span></div></li>`).join('')}</ul>` : `<p class="note">${esc(nw.nota || 'Sin clasificación esta semana.')}</p>`}</section>
+  </div>`));
+
+  app.append($(`<footer><span>Fuentes: FRED (St. Louis Fed), Yahoo Finance, CFTC (Traders in Financial Futures), Federal Reserve, GDELT. Datos descargados ${esc(R.descargado)}.</span>
+    <span>Información con fines analíticos; no constituye recomendación de inversión.</span></footer>`));
+
+  const set = (k) => { document.getElementById('flujos-bars').innerHTML = comp(P.flujos.componentes[k]);
+    document.getElementById('tab-spx').setAttribute('aria-pressed', k === 'SPX'); document.getElementById('tab-ndx').setAttribute('aria-pressed', k === 'NDX'); };
+  document.getElementById('tab-spx').onclick = () => set('SPX');
+  document.getElementById('tab-ndx').onclick = () => set('NDX');
+}
+render();
+</script>
+</body>
+</html>

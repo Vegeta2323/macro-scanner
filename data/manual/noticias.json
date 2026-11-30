@@ -1,0 +1,60 @@
+{
+ "fecha": "2026-11-30",
+ "SPX": -0.6,
+ "NDX": -0.9,
+ "metodo": "Clasificación de Claude en sesión (skill escaner-noticias) a partir de búsqueda web; fuentes en reports/2026-11-30.md",
+ "narrativas": [
+  {
+   "tema": "Desplome de IA y semiconductores",
+   "lectura": "Nvidia llegó a caer cerca de 47% desde su máximo de octubre: turbulencia en su dirección (versiones contradictorias sobre Jensen Huang) y dudas sobre la rentabilidad del capex de IA. Rebote parcial la semana pasada.",
+   "SPX": -0.5,
+   "NDX": -1.5,
+   "novedad": "conocido",
+   "confirmado": "sí (SMH −12,6% frente a SPY en 4 semanas)"
+  },
+  {
+   "tema": "Fed halcón e inflación persistente",
+   "lectura": "Minutas de octubre: casi todos los miembros ven apropiadas más subidas; algunos contemplan una subida mayor en diciembre. El PCE de octubre se reportó caliente (3,6-3,8% según fuentes).",
+   "SPX": -0.75,
+   "NDX": -1.0,
+   "novedad": "acelerando",
+   "confirmado": "parcial (2a por encima de Fed funds en 73 pb: subida de diciembre muy descontada)"
+  },
+  {
+   "tema": "Estrés en crédito",
+   "lectura": "El spread HY pasó de 3,20 a 3,77 desde el 12-nov (máximo desde mayo de 2025); los CCC muestran el mayor estrés. El crédito no acompañó el rebote de las acciones.",
+   "SPX": -0.75,
+   "NDX": -0.5,
+   "novedad": "acelerando",
+   "confirmado": "sí (FRED BAMLH0A0HYM2)"
+  },
+  {
+   "tema": "Rebote de la semana de Acción de Gracias",
+   "lectura": "S&P 500 +5,6% y Nasdaq +6,7% en la semana, la mejor desde abril de 2025, liderado por chips. Varios analistas advierten que un rebote brusco no confirma el fin de la corrección.",
+   "SPX": 0.5,
+   "NDX": 0.75,
+   "novedad": "nuevo",
+   "confirmado": "parcial (precio sí; crédito y amplitud no)"
+  },
+  {
+   "tema": "Controles de exportación y aranceles",
+   "lectura": "Escrutinio bipartidista sobre controles de exportación de chips y nuevos planes arancelarios.",
+   "SPX": -0.25,
+   "NDX": -0.5,
+   "novedad": "conocido",
+   "confirmado": "n/d"
+  }
+ ],
+ "alertas": [
+  "Divergencia: las acciones rebotaron con fuerza mientras el spread HY seguía ampliándose (lectura clásica de rebote frágil hasta que el crédito confirme).",
+  "Riesgo de evento: FOMC del 9-dic con posible subida mayor de lo descontado según las minutas."
+ ],
+ "fuentes": [
+  "https://www.fool.com/coverage/stock-market-today/2026/11/27/stock-market-today-nov-27-s-and-p-500-posts-best-week-in-19-months-as-ai-stocks-rebound/",
+  "https://www.cnbc.com/2026/11/18/fed-minutes-october-2026.html",
+  "https://www.investmentnews.com/equities/the-fed-came-close-to-an-october-rate-hike-fomc-minutes-show/269079",
+  "https://www.axios.com/2026/11/20/anthropic-ipo-nvidia-ai-tech-selloff",
+  "https://www.cnbc.com/2026/11/25/nvidia-ai-stock-tech-selloff.html",
+  "https://parallaxresearch.substack.com/p/equities-rebounded-while-credit-spreads"
+ ]
+}

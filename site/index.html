@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Escáner Macro SPX·NDX</title>
+<meta name="description" content="Régimen macro, liquidez, política monetaria, flujos y rotación del dinero para el S&P 500 y el Nasdaq 100.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Mesa de análisis: papel frío y tinta azul; el cobre (guiño al ratio cobre/oro) es el único acento. Resumen arriba, detalle abajo. */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --ink:#122033; --muted:#5b6878; --line:#d6dde5;
+  --accent:#b5652b; --accent-soft:#f3e3d6;
+  --good:#1f7a4d; --warn:#a8790f; --bad:#b3362f;
+  --good-bg:#e1f1e8; --warn-bg:#f6eccf; --bad-bg:#f7e0de;
+  --s1:#1d4f7a; --s2:#b5652b;
+  --f-display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1620; --panel:#16202c; --ink:#e4e9ef; --muted:#93a0b0; --line:#2a3646;
+  --accent:#d98a4e; --accent-soft:#3a2a1f;
+  --good:#4cc08a; --warn:#e0b04a; --bad:#ef6f66;
+  --good-bg:#16352a; --warn-bg:#3a3018; --bad-bg:#3d1f1d;
+  --s1:#6fa8dc; --s2:#d98a4e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1620; --panel:#16202c; --ink:#e4e9ef; --muted:#93a0b0; --line:#2a3646;
+  --accent:#d98a4e; --accent-soft:#3a2a1f;
+  --good:#4cc08a; --warn:#e0b04a; --bad:#ef6f66;
+  --good-bg:#16352a; --warn-bg:#3a3018; --bad-bg:#3d1f1d;
+  --s1:#6fa8dc; --s2:#d98a4e; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:24px 40px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:20px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:.01em}
+h1{font-size:clamp(1.6rem,3.5vw,2.2rem);font-weight:700}
+h2{font-size:1.15rem;font-weight:600}
+.eyebrow{font:500 .72rem/1 var(--f-mono);text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:14px}
+header .meta{display:grid;gap:4px;text-align:right;font-size:.85rem;color:var(--muted)}
+.grid{display:grid;gap:20px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;display:grid;gap:14px;align-content:start;min-width:0}
+.panel>.head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.idx{display:grid;gap:14px}
+.idx .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.score{font:600 2.6rem/1 var(--f-mono);font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:6px;font:600 .78rem/1 var(--f-mono);text-transform:uppercase;letter-spacing:.08em;padding:6px 10px;border-radius:999px}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.pill.good{color:var(--good);background:var(--good-bg)} .pill.warn{color:var(--warn);background:var(--warn-bg)} .pill.bad{color:var(--bad);background:var(--bad-bg)}
+.gauge{position:relative;height:30px}
+.gauge .track{position:absolute;inset:10px 0 auto;height:10px;border-radius:5px;
+  background:linear-gradient(90deg,var(--bad-bg) 0 31.25%,var(--warn-bg) 31.25% 68.75%,var(--good-bg) 68.75%)}
+.gauge .mark{position:absolute;top:4px;width:4px;height:22px;background:var(--ink);border-radius:2px;transform:translateX(-50%)}
+.ticks{position:relative;height:14px;font:.7rem var(--f-mono);color:var(--muted)}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.ticks span:first-child{transform:none}.ticks span:last-child{transform:translateX(-100%)}
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:minmax(0,170px) 1fr 52px;gap:10px;align-items:center;font-size:.86rem}
+.bar .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.bar .tr{position:relative;height:12px;background:linear-gradient(90deg,transparent calc(50% - .5px),var(--line) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px))}
+.bar .fill{position:absolute;top:1px;height:10px;border-radius:2px}
+.bar .v{text-align:right;font:.82rem var(--f-mono);font-variant-numeric:tabular-nums}
+.alerts{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.alerts li{display:grid;grid-template-columns:4px 1fr;gap:10px;font-size:.9rem;line-height:1.4}
+.alerts li::before{content:"";border-radius:2px;background:var(--muted)}
+.alerts li.alta::before{background:var(--bad)} .alerts li.media::before{background:var(--warn)} .alerts li.evento::before{background:var(--accent)}
+.alerts .lvl{font:500 .68rem var(--f-mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted);display:block}
+svg{display:block;width:100%;height:auto;max-width:100%}
+svg text{fill:var(--muted);font:11px var(--f-mono)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th{font:500 .7rem var(--f-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+td.r,th.r{text-align:right}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.legend{display:flex;gap:14px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.note{font-size:.8rem;color:var(--muted);max-width:75ch}
+.quad-probs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.quad-probs div{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font-size:.82rem;display:grid;gap:2px}
+.quad-probs div.top{border-color:var(--accent);background:var(--accent-soft)}
+.quad-probs b{font:600 1.1rem var(--f-mono)}
+.tabs{display:flex;gap:6px}
+.tabs button{font:500 .75rem var(--f-mono);letter-spacing:.06em;border:1px solid var(--line);background:transparent;color:var(--ink);padding:5px 10px;border-radius:4px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+footer{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;display:grid;gap:6px}
+@media (max-width:520px){.bar{grid-template-columns:minmax(0,110px) 1fr 46px}.score{font-size:2.1rem}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const DATA = {"r": {"fecha": "2026-11-30", "datos_hasta": {"precios": "2026-11-27", "fred": {"ICSA": "2026-11-21", "CCSA": "2026-11-14", "GDPNOW": "2026-10-01", "INDPRO": "2026-10-01", "RSAFS": "2026-10-01", "PERMIT": "2026-10-01", "UMCSENT": "2026-10-01", "SAHMREALTIME": "2026-10-01", "CPILFESL": "2026-10-01", "PCEPILFE": "2026-10-01", "T10YIE": "2026-11-27", "T5YIFR": "2026-11-27", "DCOILWTICO": "2026-11-24", "WALCL": "2026-11-25", "WTREGEN": "2026-11-25", "RRPONTSYD": "2026-11-27", "WRESBAL": "2026-11-25", "DFII10": "2026-11-25", "DGS10": "2026-11-25", "DGS2": "2026-11-25", "DFF": "2026-11-26", "T10Y2Y": "2026-11-27", "T10Y3M": "2026-11-27", "DTWEXBGS": "2026-11-20", "BAMLH0A0HYM2": "2026-11-26", "BAMLC0A0CM": "2026-11-26", "NFCI": "2026-11-20", "STLFSI4": "2026-11-20"}}, "descargado": "2026-11-30T00:16", "pilares": {"regimen": {"SPX": 0.4593367499685733, "NDX": 0.5597460600683275, "crecimiento": 0.29, "inflacion": -0.19, "cuadrante": "Goldilocks (↑crec ↓infl)", "probabilidades": {"Goldilocks (↑crec ↓infl)": 45, "Sobrecalentamiento (↑crec ↑infl)": 26, "Desaceleración (↓crec ↓infl)": 19, "Estanflación (↓crec ↑infl)": 11}, "componentes": {"Crecimiento": {"Solicitudes desempleo (4s vs 13s)": 0.13, "GDPNow": 0.6, "Producción industrial 3m": 0.04, "Ventas minoristas 3m": 1.0, "Sentimiento consumidor Δ3m": -1.0, "Regla de Sahm": 1.0, "Cobre/oro 12s": 0.29}, "Inflación": {"CPI subyacente (3m vs 12m)": 1.0, "PCE subyacente (3m vs 12m)": 0.73, "Breakeven 10a Δ8s": -1.0, "5a5a Δ8s": -1.0, "Petróleo 12s": -0.67}}}, "liquidez": {"SPX": -0.7314062653111667, "NDX": -0.6999804821472709, "componentes": {"Liquidez neta Δ4s": 0.73, "Real 10a Δ4s": -0.24, "Dólar Δ4s": -0.94, "Spread HY Δ4s": -1.0, "VIX vs mediana 1a": -1.0, "MOVE vs mediana 1a": -1.0, "NFCI": 0.89}, "metricas": {"Liquidez neta ($bn)": 5830.0, "Liquidez neta Δ4s (%)": 1.46, "Real 10a Δ4s": 0.06, "Dólar Δ4s": 1.88, "Spread HY Δ4s": 0.51, "VIX": 23.81, "MOVE": 95.3, "NFCI": -0.44, "DFII10": 2.73, "DGS10": 4.85, "BAMLH0A0HYM2": 3.77, "WRESBAL": 2963667.0}, "serie_liquidez": [["2024-12-04", 5943.0], ["2024-12-11", 5942.0], ["2024-12-18", 5990.0], ["2024-12-25", 5940.0], ["2025-01-01", 5659.0], ["2025-01-08", 6016.0], ["2025-01-15", 6073.0], ["2025-01-22", 6030.0], ["2025-01-29", 5912.0], ["2025-02-05", 5927.0], ["2025-02-12", 5918.0], ["2025-02-19", 5919.0], ["2025-02-26", 5959.0], ["2025-03-05", 6069.0], ["2025-03-12", 6116.0], ["2025-03-19", 6127.0], ["2025-03-26", 6139.0], ["2025-04-02", 6177.0], ["2025-04-09", 6253.0], ["2025-04-16", 6249.0], ["2025-04-23", 5949.0], ["2025-04-30", 5863.0], ["2025-05-07", 5972.0], ["2025-05-14", 5972.0], ["2025-05-21", 6023.0], ["2025-05-28", 6032.0], ["2025-06-04", 6125.0], ["2025-06-11", 6140.0], ["2025-06-18", 6138.0], ["2025-06-25", 6087.0], ["2025-07-02", 6063.0], ["2025-07-09", 6115.0], ["2025-07-16", 6166.0], ["2025-07-23", 6145.0], ["2025-07-30", 6117.0], ["2025-08-06", 6128.0], ["2025-08-13", 6082.0], ["2025-08-20", 6064.0], ["2025-08-27", 5979.0], ["2025-09-03", 5987.0], ["2025-09-10", 5904.0], ["2025-09-17", 5838.0], ["2025-09-24", 5774.0], ["2025-10-01", 5772.0], ["2025-10-08", 5778.0], ["2025-10-15", 5781.0], ["2025-10-22", 5678.0], ["2025-10-29", 5610.0], ["2025-11-05", 5619.0], ["2025-11-12", 5621.0], ["2025-11-19", 5612.0], ["2025-11-26", 5647.0], ["2025-12-03", 5596.0], ["2025-12-10", 5675.0], ["2025-12-17", 5713.0], ["2025-12-24", 5739.0], ["2025-12-31", 5697.0], ["2026-01-07", 5773.0], ["2026-01-14", 5799.0], ["2026-01-21", 5712.0], ["2026-01-28", 5663.0], ["2026-02-04", 5695.0], ["2026-02-11", 5706.0], ["2026-02-18", 5700.0], ["2026-02-25", 5725.0], ["2026-03-04", 5796.0], ["2026-03-11", 5808.0], ["2026-03-18", 5802.0], ["2026-03-25", 5782.0], ["2026-04-01", 5826.0], ["2026-04-08", 5945.0], ["2026-04-15", 5954.0], ["2026-04-22", 5701.0], ["2026-04-29", 5717.0], ["2026-05-06", 5830.0], ["2026-05-13", 5886.0], ["2026-05-20", 5907.0], ["2026-05-27", 5872.0], ["2026-06-03", 5834.0], ["2026-06-10", 5897.0], ["2026-06-17", 5849.0], ["2026-06-24", 5812.0], ["2026-07-01", 5843.0], ["2026-07-08", 5958.0], ["2026-07-15", 5987.0], ["2026-07-22", 5917.0], ["2026-07-29", 5825.0], ["2026-08-05", 5840.0], ["2026-08-12", 5795.0], ["2026-08-19", 5792.0], ["2026-08-26", 5779.0], ["2026-09-02", 5769.0], ["2026-09-09", 5857.0], ["2026-09-16", 5864.0], ["2026-09-23", 5770.0], ["2026-09-30", 5783.0], ["2026-10-07", 5865.0], ["2026-10-14", 5872.0], ["2026-10-21", 5801.0], ["2026-10-28", 5746.0], ["2026-11-04", 5791.0], ["2026-11-11", 5844.0], ["2026-11-18", 5825.0], ["2026-11-25", 5830.0]]}, "politica": {"SPX": -0.8053333333333342, "NDX": -1.0066666666666677, "componentes": {"Tesoro 2a Δ4s": 0.24, "2a − Fed funds (subidas descontadas)": -1.0, "Tono Fed (lectura Claude)": -0.75}, "metricas": {"Tesoro 2a": 4.61, "Tesoro 2a Δ4s (pb)": -6.0, "Fed funds efectivo": 3.88, "2a − Fed funds (pb)": 73.0, "Tono Fed": {"fecha": "2026-11-30", "tono": 1.5, "resumen": "Halcón: las minutas de octubre (publicadas el 18-nov) muestran a casi todos los miembros a favor de más subidas, una decisión de octubre 'ajustada' y debate sobre una subida mayor en diciembre. Fuentes: CNBC, InvestmentNews, FXStreet."}}}, "noticias": {"SPX": -0.6, "NDX": -0.9, "narrativas": [{"tema": "Desplome de IA y semiconductores", "lectura": "Nvidia llegó a caer cerca de 47% desde su máximo de octubre: turbulencia en su dirección (versiones contradictorias sobre Jensen Huang) y dudas sobre la rentabilidad del capex de IA. Rebote parcial la semana pasada.", "SPX": -0.5, "NDX": -1.5, "novedad": "conocido", "confirmado": "sí (SMH −12,6% frente a SPY en 4 semanas)"}, {"tema": "Fed halcón e inflación persistente", "lectura": "Minutas de octubre: casi todos los miembros ven apropiadas más subidas; algunos contemplan una subida mayor en diciembre. El PCE de octubre se reportó caliente (3,6-3,8% según fuentes).", "SPX": -0.75, "NDX": -1.0, "novedad": "acelerando", "confirmado": "parcial (2a por encima de Fed funds en 73 pb: subida de diciembre muy descontada)"}, {"tema": "Estrés en crédito", "lectura": "El spread HY pasó de 3,20 a 3,77 desde el 12-nov (máximo desde mayo de 2025); los CCC muestran el mayor estrés. El crédito no acompañó el rebote de las acciones.", "SPX": -0.75, "NDX": -0.5, "novedad": "acelerando", "confirmado": "sí (FRED BAMLH0A0HYM2)"}, {"tema": "Rebote de la semana de Acción de Gracias", "lectura": "S&P 500 +5,6% y Nasdaq +6,7% en la semana, la mejor desde abril de 2025, liderado por chips. Varios analistas advierten que un rebote brusco no confirma el fin de la corrección.", "SPX": 0.5, "NDX": 0.75, "novedad": "nuevo", "confirmado": "parcial (precio sí; crédito y amplitud no)"}, {"tema": "Controles de exportación y aranceles", "lectura": "Escrutinio bipartidista sobre controles de exportación de chips y nuevos planes arancelarios.", "SPX": -0.25, "NDX": -0.5, "novedad": "conocido", "confirmado": "n/d"}], "alertas": ["Divergencia: las acciones rebotaron con fuerza mientras el spread HY seguía ampliándose (lectura clásica de rebote frágil hasta que el crédito confirme).", "Riesgo de evento: FOMC del 9-dic con posible subida mayor de lo descontado según las minutas."], "fecha": "2026-11-30", "fuentes": ["https://www.fool.com/coverage/stock-market-today/2026/11/27/stock-market-today-nov-27-s-and-p-500-posts-best-week-in-19-months-as-ai-stocks-rebound/", "https://www.cnbc.com/2026/11/18/fed-minutes-october-2026.html", "https://www.investmentnews.com/equities/the-fed-came-close-to-an-october-rate-hike-fomc-minutes-show/269079", "https://www.axios.com/2026/11/20/anthropic-ipo-nvidia-ai-tech-selloff", "https://www.cnbc.com/2026/11/25/nvidia-ai-stock-tech-selloff.html", "https://parallaxresearch.substack.com/p/equities-rebounded-while-credit-spreads"]}, "flujos": {"componentes": {"SPX": {"Presión compradora 20d (proxy)": -1.0, "Hedge funds (contrario)": -0.86, "Asset managers Δ4s": -1.0, "Estructura VIX (contrario)": 0.0}, "NDX": {"Presión compradora 20d (proxy)": -0.93, "Hedge funds (contrario)": -0.68, "Asset managers Δ4s": -0.29, "Estructura VIX (contrario)": 0.0}}, "metricas": {"VIX/VIX3M": 1.0, "SPY presión compradora 20d": -0.41, "COT 13874A fecha": "2026-11-17", "COT SPY: hedge funds neto/OI": -0.112, "COT SPY: hedge funds percentil 3a": 93.0, "COT SPY: asset managers neto/OI": 0.427, "COT SPY: asset managers percentil 3a": 27.0, "QQQ presión compradora 20d": -0.28, "COT 209742 fecha": "2026-11-17", "COT QQQ: hedge funds neto/OI": -0.037, "COT QQQ: hedge funds percentil 3a": 84.0, "COT QQQ: asset managers neto/OI": 0.28, "COT QQQ: asset managers percentil 3a": 58.0}, "SPX": -1.429936305732484, "NDX": -0.9497718696782835}, "internos": {"componentes": {"SPX": {"Tendencia (vs MM50/MM200)": -0.52, "Amplitud RSP/SPY 4s": 1.0, "Risk-on/off": -0.13}, "NDX": {"Tendencia (vs MM50/MM200)": -0.79, "Amplitud QQEW/QQQ 4s": -0.07, "Risk-on/off": -0.13, "Liderazgo SMH/QQQ 4s": -1.0}}, "metricas": {"Ratios risk-on/off 4s (%)": {"XLY/XLP 4s": 0.32, "HYG/IEF 4s": -0.77, "IWM/SPY 4s": 1.7, "SMH/SPY 4s": -12.61, "XLU/SPY 4s": 4.48, "GLD/SPY 4s": -2.47}, "SPY": {"precio": 728.32, "vs MM50 %": -3.81, "vs MM200 %": -0.36, "desde máx. 52s %": -6.52, "ret 1s %": 5.58, "ret 4s %": -3.63, "ret 12s %": -5.2}, "QQQ": {"precio": 650.99, "vs MM50 %": -7.75, "vs MM200 %": -4.65, "desde máx. 52s %": -14.31, "ret 1s %": 6.99, "ret 4s %": -5.72, "ret 12s %": -9.36}}, "SPX": 0.032978915005223375, "NDX": -1.046611705541064}}, "compuesto": {"SPX": {"compuesta": -0.5, "confluencia": "4/6", "semaforo": "🟡", "pilares": {"Régimen macro": 0.46, "Liquidez y condiciones": -0.73, "Política monetaria": -0.81, "Noticias y narrativas": -0.6, "Flujos y posicionamiento": -1.43, "Internos y rotación": 0.03}, "faltantes": []}, "NDX": {"compuesta": -0.69, "confluencia": "5/6", "semaforo": "🟡", "pilares": {"Régimen macro": 0.56, "Liquidez y condiciones": -0.7, "Política monetaria": -1.01, "Noticias y narrativas": -0.9, "Flujos y posicionamiento": -0.95, "Internos y rotación": -1.05}, "faltantes": []}}, "rotacion": [{"ticker": "XLC", "nombre": "Comunicaciones", "rel4s": 11.64, "rel12s": 1.54, "presion": 0.28, "score": 1.21}, {"ticker": "XLP", "nombre": "Consumo básico", "rel4s": 7.54, "rel12s": 16.35, "presion": 0.04, "score": 1.13}, {"ticker": "UUP", "nombre": "Dólar", "rel4s": 6.34, "rel12s": 11.65, "presion": 0.09, "score": 0.91}, {"ticker": "XLRE", "nombre": "Inmobiliario", "rel4s": 6.09, "rel12s": 6.88, "presion": 0.1, "score": 0.74}, {"ticker": "XLY", "nombre": "Consumo discrecional", "rel4s": 7.89, "rel12s": 10.37, "presion": -0.21, "score": 0.71}, {"ticker": "TLT", "nombre": "Bonos Tesoro largos", "rel4s": 3.47, "rel12s": 5.14, "presion": 0.34, "score": 0.67}, {"ticker": "XLU", "nombre": "Utilities", "rel4s": 4.48, "rel12s": 7.87, "presion": 0.05, "score": 0.58}, {"ticker": "SHY", "nombre": "Bonos cortos/cash", "rel4s": 3.98, "rel12s": 6.04, "presion": -0.03, "score": 0.4}, {"ticker": "IEF", "nombre": "Bonos Tesoro 7-10a", "rel4s": 4.0, "rel12s": 5.53, "presion": -0.04, "score": 0.37}, {"ticker": "XLF", "nombre": "Financieras", "rel4s": 4.96, "rel12s": 4.15, "presion": -0.09, "score": 0.36}, {"ticker": "XLV", "nombre": "Salud", "rel4s": 3.39, "rel12s": 13.77, "presion": -0.35, "score": 0.3}, {"ticker": "RSP", "nombre": "S&P equiponderado", "rel4s": 3.8, "rel12s": 5.58, "presion": -0.16, "score": 0.23}, {"ticker": "XLB", "nombre": "Materiales", "rel4s": 2.6, "rel12s": 5.39, "presion": -0.19, "score": 0.1}, {"ticker": "HYG", "nombre": "Crédito HY", "rel4s": 3.2, "rel12s": 3.08, "presion": -0.26, "score": 0.01}, {"ticker": "IWM", "nombre": "Small caps", "rel4s": 1.7, "rel12s": -2.18, "presion": -0.07, "score": -0.12}, {"ticker": "XLI", "nombre": "Industriales", "rel4s": 2.62, "rel12s": -0.09, "presion": -0.23, "score": -0.13}, {"ticker": "QQQ", "nombre": "Nasdaq 100", "rel4s": -2.17, "rel12s": -4.39, "presion": -0.28, "score": -0.73}, {"ticker": "EEM", "nombre": "Emergentes", "rel4s": -1.24, "rel12s": -10.79, "presion": -0.34, "score": -0.93}, {"ticker": "GLD", "nombre": "Oro", "rel4s": -2.47, "rel12s": -13.28, "presion": -0.16, "score": -0.95}, {"ticker": "XLE", "nombre": "Energía", "rel4s": -8.61, "rel12s": 2.15, "presion": -0.41, "score": -1.2}, {"ticker": "XLK", "nombre": "Tecnología", "rel4s": -7.43, "rel12s": -9.69, "presion": -0.35, "score": -1.44}, {"ticker": "SMH", "nombre": "Semiconductores", "rel4s": -12.61, "rel12s": -18.13, "presion": -0.37, "score": -2.2}], "errores": [], "alertas": [{"nivel": "media", "texto": "Posicionamiento extremo en futuros (SPY): hedge funds en percentil 93 de 3 años."}, {"nivel": "evento", "texto": "En 4 días (2026-12-04): Informe de empleo (NFP) de noviembre."}, {"nivel": "evento", "texto": "En 9 días (2026-12-09): Decisión FOMC + proyecciones (SEP/dots)."}, {"nivel": "evento", "texto": "En 10 días (2026-12-10): CPI de noviembre."}, {"nivel": "media", "texto": "Noticias: Divergencia: las acciones rebotaron con fuerza mientras el spread HY seguía ampliándose (lectura clásica de rebote frágil hasta que el crédito confirme)."}, {"nivel": "media", "texto": "Noticias: Riesgo de evento: FOMC del 9-dic con posible subida mayor de lo descontado según las minutas."}], "eventos": [{"fecha": "2026-12-04", "evento": "Informe de empleo (NFP) de noviembre"}, {"fecha": "2026-12-09", "evento": "Decisión FOMC + proyecciones (SEP/dots)"}, {"fecha": "2026-12-10", "evento": "CPI de noviembre"}, {"fecha": "2026-12-18", "evento": "Vencimiento trimestral de opciones (quad witching)"}, {"fecha": "2026-12-23", "evento": "PCE de noviembre"}, {"fecha": "2026-12-30", "evento": "Minutas FOMC de diciembre"}], "historia": {"SPY": [["2025-11-14", 664.76], ["2025-11-17", 658.56], ["2025-11-18", 653.03], ["2025-11-19", 655.56], ["2025-11-20", 645.57], ["2025-11-21", 652.0], ["2025-11-24", 661.59], ["2025-11-25", 667.82], ["2025-11-26", 672.43], ["2025-11-28", 676.1], ["2025-12-01", 673.01], ["2025-12-02", 674.26], ["2025-12-03", 676.59], ["2025-12-04", 677.09], ["2025-12-05", 678.37], ["2025-12-08", 676.33], ["2025-12-09", 675.75], ["2025-12-10", 680.23], ["2025-12-11", 681.81], ["2025-12-12", 674.48], ["2025-12-15", 673.46], ["2025-12-16", 671.62], ["2025-12-17", 664.23], ["2025-12-18", 669.25], ["2025-12-19", 675.32], ["2025-12-22", 679.52], ["2025-12-23", 682.63], ["2025-12-24", 685.03], ["2025-12-26", 684.96], ["2025-12-29", 682.52], ["2025-12-30", 681.69], ["2025-12-31", 676.64], ["2026-01-02", 677.88], ["2026-01-05", 682.39], ["2026-01-06", 686.45], ["2026-01-07", 684.24], ["2026-01-08", 684.17], ["2026-01-09", 688.69], ["2026-01-12", 689.77], ["2026-01-13", 688.39], ["2026-01-14", 685.01], ["2026-01-15", 686.88], ["2026-01-16", 686.3], ["2026-01-20", 672.33], ["2026-01-21", 680.09], ["2026-01-22", 683.64], ["2026-01-23", 683.89], ["2026-01-26", 687.36], ["2026-01-27", 690.1], ["2026-01-28", 690.03], ["2026-01-29", 688.66], ["2026-01-30", 686.61], ["2026-02-02", 690.02], ["2026-02-03", 684.19], ["2026-02-04", 680.87], ["2026-02-05", 672.37], ["2026-02-06", 685.27], ["2026-02-09", 688.57], ["2026-02-10", 686.76], ["2026-02-11", 686.6], ["2026-02-12", 675.99], ["2026-02-13", 676.47], ["2026-02-17", 677.56], ["2026-02-18", 680.97], ["2026-02-19", 679.18], ["2026-02-20", 684.09], ["2026-02-23", 677.1], ["2026-02-24", 682.02], ["2026-02-25", 687.78], ["2026-02-26", 683.96], ["2026-02-27", 680.67], ["2026-03-02", 681.06], ["2026-03-03", 675.06], ["2026-03-04", 679.82], ["2026-03-05", 676.03], ["2026-03-06", 667.17], ["2026-03-09", 673.01], ["2026-03-10", 671.93], ["2026-03-11", 671.09], ["2026-03-12", 660.9], ["2026-03-13", 657.16], ["2026-03-16", 663.84], ["2026-03-17", 665.59], ["2026-03-18", 656.3], ["2026-03-19", 654.69], ["2026-03-20", 645.3], ["2026-03-23", 652.08], ["2026-03-24", 649.89], ["2026-03-25", 653.51], ["2026-03-26", 641.84], ["2026-03-27", 630.89], ["2026-03-30", 628.78], ["2026-03-31", 647.06], ["2026-04-01", 651.94], ["2026-04-02", 652.52], ["2026-04-06", 655.61], ["2026-04-07", 655.9], ["2026-04-08", 672.6], ["2026-04-09", 676.48], ["2026-04-10", 676.04], ["2026-04-13", 682.64], ["2026-04-14", 690.96], ["2026-04-15", 696.41], ["2026-04-16", 698.12], ["2026-04-17", 706.56], ["2026-04-20", 705.15], ["2026-04-21", 700.53], ["2026-04-22", 707.63], ["2026-04-23", 704.88], ["2026-04-24", 710.34], ["2026-04-27", 711.57], ["2026-04-28", 708.1], ["2026-04-29", 707.99], ["2026-04-30", 715.04], ["2026-05-01", 717.02], ["2026-05-04", 714.39], ["2026-05-05", 720.12], ["2026-05-06", 730.13], ["2026-05-07", 727.89], ["2026-05-08", 733.9], ["2026-05-11", 735.57], ["2026-05-12", 734.46], ["2026-05-13", 738.57], ["2026-05-14", 744.4], ["2026-05-15", 735.44], ["2026-05-18", 734.93], ["2026-05-19", 730.03], ["2026-05-20", 737.51], ["2026-05-21", 738.98], ["2026-05-22", 741.88], ["2026-05-26", 746.81], ["2026-05-27", 746.68], ["2026-05-28", 750.8], ["2026-05-29", 752.67], ["2026-06-01", 754.72], ["2026-06-02", 755.74], ["2026-06-03", 750.44], ["2026-06-04", 753.27], ["2026-06-05", 733.83], ["2026-06-08", 735.49], ["2026-06-09", 733.34], ["2026-06-10", 721.77], ["2026-06-11", 734.04], ["2026-06-12", 738.01], ["2026-06-15", 751.03], ["2026-06-16", 746.55], ["2026-06-17", 737.23], ["2026-06-18", 744.89], ["2026-06-22", 742.55], ["2026-06-23", 731.76], ["2026-06-24", 731.42], ["2026-06-25", 732.48], ["2026-06-26", 727.18], ["2026-06-29", 739.16], ["2026-06-30", 744.92], ["2026-07-01", 743.91], ["2026-07-02", 742.94], ["2026-07-06", 749.42], ["2026-07-07", 745.86], ["2026-07-08", 743.55], ["2026-07-09", 749.85], ["2026-07-10", 753.08], ["2026-07-13", 747.31], ["2026-07-14", 749.97], ["2026-07-15", 752.94], ["2026-07-16", 748.86], ["2026-07-17", 741.45], ["2026-07-20", 740.25], ["2026-07-21", 746.43], ["2026-07-22", 745.56], ["2026-07-23", 736.35], ["2026-07-24", 737.1], ["2026-07-27", 737.26], ["2026-07-28", 739.02], ["2026-07-29", 727.65], ["2026-07-30", 739.85], ["2026-07-31", 745.18], ["2026-08-03", 755.79], ["2026-08-04", 769.42], ["2026-08-05", 767.88], ["2026-08-06", 766.66], ["2026-08-07", 771.34], ["2026-08-10", 771.12], ["2026-08-11", 768.65], ["2026-08-12", 770.58], ["2026-08-13", 775.95], ["2026-08-14", 774.42], ["2026-08-17", 770.76], ["2026-08-18", 765.55], ["2026-08-19", 767.15], ["2026-08-20", 760.71], ["2026-08-21", 763.82], ["2026-08-24", 761.58], ["2026-08-25", 764.01], ["2026-08-26", 764.18], ["2026-08-27", 769.19], ["2026-08-28", 767.44], ["2026-08-31", 765.15], ["2026-09-01", 759.89], ["2026-09-02", 763.26], ["2026-09-03", 771.25], ["2026-09-04", 768.28], ["2026-09-08", 764.06], ["2026-09-09", 760.51], ["2026-09-10", 755.95], ["2026-09-11", 762.4], ["2026-09-14", 759.0], ["2026-09-15", 755.51], ["2026-09-16", 752.18], ["2026-09-17", 760.71], ["2026-09-18", 761.69], ["2026-09-21", 773.5], ["2026-09-22", 773.38], ["2026-09-23", 767.81], ["2026-09-24", 767.18], ["2026-09-25", 771.35], ["2026-09-28", 765.61], ["2026-09-29", 764.2], ["2026-09-30", 762.63], ["2026-10-01", 763.99], ["2026-10-02", 769.64], ["2026-10-05", 774.83], ["2026-10-06", 779.09], ["2026-10-07", 777.22], ["2026-10-08", 773.93], ["2026-10-09", 778.57], ["2026-10-12", 778.1], ["2026-10-13", 778.01], ["2026-10-14", 769.6], ["2026-10-15", 771.79], ["2026-10-16", 763.25], ["2026-10-19", 766.48], ["2026-10-20", 769.05], ["2026-10-21", 773.09], ["2026-10-22", 763.96], ["2026-10-23", 759.97], ["2026-10-26", 765.37], ["2026-10-27", 769.66], ["2026-10-28", 772.31], ["2026-10-29", 769.36], ["2026-10-30", 755.72], ["2026-11-02", 752.1], ["2026-11-03", 754.35], ["2026-11-04", 766.81], ["2026-11-05", 733.0], ["2026-11-06", 735.29], ["2026-11-09", 752.69], ["2026-11-10", 749.92], ["2026-11-11", 759.81], ["2026-11-12", 757.12], ["2026-11-13", 754.37], ["2026-11-16", 739.95], ["2026-11-17", 732.44], ["2026-11-18", 730.2], ["2026-11-19", 715.87], ["2026-11-20", 689.81], ["2026-11-23", 722.29], ["2026-11-24", 718.78], ["2026-11-25", 716.7], ["2026-11-27", 728.32]], "QQQ": [["2025-11-14", 606.01], ["2025-11-17", 600.84], ["2025-11-18", 593.52], ["2025-11-19", 597.06], ["2025-11-20", 582.93], ["2025-11-21", 587.31], ["2025-11-24", 602.33], ["2025-11-25", 606.04], ["2025-11-26", 611.4], ["2025-11-28", 616.35], ["2025-12-01", 614.28], ["2025-12-02", 619.09], ["2025-12-03", 620.6], ["2025-12-04", 620.03], ["2025-12-05", 622.55], ["2025-12-08", 621.36], ["2025-12-09", 622.13], ["2025-12-10", 624.67], ["2025-12-11", 622.65], ["2025-12-12", 610.75], ["2025-12-15", 607.68], ["2025-12-16", 608.89], ["2025-12-17", 597.6], ["2025-12-18", 606.26], ["2025-12-19", 614.16], ["2025-12-22", 617.11], ["2025-12-23", 620.0], ["2025-12-24", 621.81], ["2025-12-26", 621.77], ["2025-12-29", 618.76], ["2025-12-30", 617.33], ["2025-12-31", 612.22], ["2026-01-02", 611.04], ["2026-01-05", 615.89], ["2026-01-06", 621.3], ["2026-01-07", 621.9], ["2026-01-08", 618.36], ["2026-01-09", 624.52], ["2026-01-12", 625.04], ["2026-01-13", 624.11], ["2026-01-14", 617.45], ["2026-01-15", 619.67], ["2026-01-16", 619.15], ["2026-01-20", 606.0], ["2026-01-21", 614.19], ["2026-01-22", 618.65], ["2026-01-23", 620.61], ["2026-01-26", 623.34], ["2026-01-27", 628.99], ["2026-01-28", 631.07], ["2026-01-29", 627.29], ["2026-01-30", 619.76], ["2026-02-02", 624.01], ["2026-02-03", 614.43], ["2026-02-04", 603.69], ["2026-02-05", 595.0], ["2026-02-06", 607.58], ["2026-02-09", 612.23], ["2026-02-10", 609.39], ["2026-02-11", 611.03], ["2026-02-12", 598.6], ["2026-02-13", 599.88], ["2026-02-17", 599.26], ["2026-02-18", 603.73], ["2026-02-19", 601.42], ["2026-02-20", 606.74], ["2026-02-23", 599.37], ["2026-02-24", 605.81], ["2026-02-25", 614.59], ["2026-02-26", 607.17], ["2026-02-27", 605.23], ["2026-03-02", 606.03], ["2026-03-03", 599.54], ["2026-03-04", 608.68], ["2026-03-05", 606.84], ["2026-03-06", 597.71], ["2026-03-09", 605.7], ["2026-03-10", 605.71], ["2026-03-11", 605.63], ["2026-03-12", 595.23], ["2026-03-13", 591.7], ["2026-03-16", 598.34], ["2026-03-17", 601.26], ["2026-03-18", 592.88], ["2026-03-19", 591.01], ["2026-03-20", 580.08], ["2026-03-23", 586.74], ["2026-03-24", 582.73], ["2026-03-25", 586.56], ["2026-03-26", 572.56], ["2026-03-27", 561.38], ["2026-03-30", 557.09], ["2026-03-31", 575.95], ["2026-04-01", 583.06], ["2026-04-02", 583.73], ["2026-04-06", 587.24], ["2026-04-07", 587.33], ["2026-04-08", 604.79], ["2026-04-09", 608.89], ["2026-04-10", 609.76], ["2026-04-13", 616.07], ["2026-04-14", 627.26], ["2026-04-15", 636.04], ["2026-04-16", 639.1], ["2026-04-17", 647.46], ["2026-04-20", 645.41], ["2026-04-21", 642.95], ["2026-04-22", 653.71], ["2026-04-23", 650.03], ["2026-04-24", 662.46], ["2026-04-27", 662.81], ["2026-04-28", 656.14], ["2026-04-29", 660.16], ["2026-04-30", 666.31], ["2026-05-01", 672.71], ["2026-05-04", 671.44], ["2026-05-05", 680.15], ["2026-05-06", 694.28], ["2026-05-07", 693.45], ["2026-05-08", 709.71], ["2026-05-11", 711.77], ["2026-05-12", 705.73], ["2026-05-13", 713.18], ["2026-05-14", 718.25], ["2026-05-15", 707.41], ["2026-05-18", 704.37], ["2026-05-19", 700.03], ["2026-05-20", 711.63], ["2026-05-21", 712.98], ["2026-05-22", 716.01], ["2026-05-26", 728.72], ["2026-05-27", 727.89], ["2026-05-28", 734.03], ["2026-05-29", 736.73], ["2026-06-01", 741.15], ["2026-06-02", 744.57], ["2026-06-03", 742.62], ["2026-06-04", 739.03], ["2026-06-05", 703.55], ["2026-06-08", 714.54], ["2026-06-09", 706.32], ["2026-06-10", 692.21], ["2026-06-11", 715.59], ["2026-06-12", 719.8], ["2026-06-15", 742.41], ["2026-06-16", 728.3], ["2026-06-17", 720.97], ["2026-06-18", 739.04], ["2026-06-22", 737.18], ["2026-06-23", 712.91], ["2026-06-24", 709.88], ["2026-06-25", 715.63], ["2026-06-26", 705.78], ["2026-06-29", 723.33], ["2026-06-30", 735.63], ["2026-07-01", 724.42], ["2026-07-02", 711.86], ["2026-07-06", 722.07], ["2026-07-07", 708.69], ["2026-07-08", 710.7], ["2026-07-09", 722.53], ["2026-07-10", 724.75], ["2026-07-13", 711.0], ["2026-07-14", 718.94], ["2026-07-15", 716.99], ["2026-07-16", 705.21], ["2026-07-17", 694.61], ["2026-07-20", 695.34], ["2026-07-21", 708.23], ["2026-07-22", 704.62], ["2026-07-23", 691.24], ["2026-07-24", 683.52], ["2026-07-27", 681.41], ["2026-07-28", 674.79], ["2026-07-29", 661.04], ["2026-07-30", 682.84], ["2026-07-31", 687.27], ["2026-08-03", 699.34], ["2026-08-04", 723.1], ["2026-08-05", 716.55], ["2026-08-06", 713.91], ["2026-08-07", 722.28], ["2026-08-10", 720.12], ["2026-08-11", 717.7], ["2026-08-12", 722.95], ["2026-08-13", 731.31], ["2026-08-14", 730.31], ["2026-08-17", 729.11], ["2026-08-18", 716.76], ["2026-08-19", 715.33], ["2026-08-20", 710.19], ["2026-08-21", 712.7], ["2026-08-24", 705.58], ["2026-08-25", 709.98], ["2026-08-26", 710.63], ["2026-08-27", 720.36], ["2026-08-28", 715.68], ["2026-08-31", 716.01], ["2026-09-01", 706.9], ["2026-09-02", 708.5], ["2026-09-03", 716.92], ["2026-09-04", 718.21], ["2026-09-08", 717.61], ["2026-09-09", 715.56], ["2026-09-10", 707.95], ["2026-09-11", 714.14], ["2026-09-14", 708.44], ["2026-09-15", 703.81], ["2026-09-16", 703.99], ["2026-09-17", 716.17], ["2026-09-18", 720.7], ["2026-09-21", 741.47], ["2026-09-22", 747.46], ["2026-09-23", 741.21], ["2026-09-24", 741.1], ["2026-09-25", 744.5], ["2026-09-28", 736.53], ["2026-09-29", 737.93], ["2026-09-30", 739.77], ["2026-10-01", 742.03], ["2026-10-02", 749.58], ["2026-10-05", 756.2], ["2026-10-06", 759.66], ["2026-10-07", 757.73], ["2026-10-08", 747.58], ["2026-10-09", 751.27], ["2026-10-12", 746.04], ["2026-10-13", 743.57], ["2026-10-14", 728.95], ["2026-10-15", 728.0], ["2026-10-16", 709.8], ["2026-10-19", 718.36], ["2026-10-20", 717.63], ["2026-10-21", 725.2], ["2026-10-22", 704.47], ["2026-10-23", 704.4], ["2026-10-26", 712.2], ["2026-10-27", 721.25], ["2026-10-28", 725.61], ["2026-10-29", 715.34], ["2026-10-30", 690.49], ["2026-11-02", 681.09], ["2026-11-03", 685.28], ["2026-11-04", 691.95], ["2026-11-05", 647.05], ["2026-11-06", 656.1], ["2026-11-09", 679.35], ["2026-11-10", 674.76], ["2026-11-11", 690.38], ["2026-11-12", 688.17], ["2026-11-13", 679.89], ["2026-11-16", 661.75], ["2026-11-17", 656.95], ["2026-11-18", 659.51], ["2026-11-19", 645.04], ["2026-11-20", 608.45], ["2026-11-23", 651.03], ["2026-11-24", 638.1], ["2026-11-25", 633.93], ["2026-11-27", 650.99]]}}, "hist": [{"fecha": "2026-11-30", "SPX_compuesta": -0.5, "NDX_compuesta": -0.69}]};
+const R = DATA.r, H = DATA.hist || [];
+const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content; };
+const f2 = (v, d=2) => v == null ? 'n/d' : (v > 0 ? '+' : '') + Number(v).toFixed(d);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cls = (v) => v == null ? '' : v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+const sem = (v) => v >= .75 ? ['good','Favorable'] : v <= -.75 ? ['bad','Desfavorable'] : ['warn','Mixto'];
+
+function bar(label, v, max=2){
+  if (v == null) return `<div class="bar"><span class="lab">${esc(label)}</span><span class="tr"></span><span class="v">n/d</span></div>`;
+  const w = Math.min(Math.abs(v)/max, 1) * 50, left = v >= 0 ? 50 : 50 - w;
+  const col = v >= 0 ? 'var(--good)' : 'var(--bad)';
+  return `<div class="bar"><span class="lab" title="${esc(label)}">${esc(label)}</span><span class="tr"><span class="fill" style="left:${left}%;width:${w}%;background:${col}"></span></span><span class="v ${cls(v)}">${f2(v)}</span></div>`;
+}
+
+function line(series, {h=200, fmt=(v)=>v.toFixed(0), zero=false}={}){
+  const W = 640, P = {l:52, r:14, t:12, b:24};
+  const all = series.flatMap(s => s.pts.map(p => p[1])).filter(v => v != null);
+  if (!all.length) return '<p class="note">Sin datos.</p>';
+  let lo = Math.min(...all), hi = Math.max(...all); if (zero){ lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+  const pad = (hi - lo) * .08 || 1; lo -= pad; hi += pad;
+  const n = Math.max(...series.map(s => s.pts.length));
+  const x = i => P.l + i * (W - P.l - P.r) / Math.max(n - 1, 1);
+  const y = v => P.t + (hi - v) * (h - P.t - P.b) / (hi - lo);
+  let g = '';
+  for (let k = 0; k <= 4; k++){ const v = lo + (hi - lo) * k / 4;
+    g += `<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${P.l-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`; }
+  if (zero) g += `<line x1="${P.l}" x2="${W-P.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)" stroke-dasharray="3 3"/>`;
+  const p0 = series[0].pts, idx = [0, Math.floor((n-1)/2), n-1];
+  idx.forEach((i, j) => { if (p0[i]) g += `<text x="${x(i)}" y="${h-6}" text-anchor="${['start','middle','end'][j]}">${p0[i][0]}</text>`; });
+  for (const s of series){
+    const d = s.pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join('');
+    if (s.area) g += `<path d="${d}L${x(s.pts.length-1)},${h-P.b}L${x(0)},${h-P.b}Z" fill="${s.color}" fill-opacity=".10"/>`;
+    g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2"/>`;
+    const L = s.pts[s.pts.length-1]; g += `<circle cx="${x(s.pts.length-1)}" cy="${y(L[1])}" r="3.5" fill="${s.color}"/>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${h}" role="img">${g}</svg>`;
+}
+
+function quadrant(gr, inf){
+  const S = 260, c = S/2, k = (S/2 - 18);
+  const px = c + Math.max(-1, Math.min(1, gr ?? 0)) * k, py = c - Math.max(-1, Math.min(1, inf ?? 0)) * k;
+  const lab = (x, y, t, a) => `<text x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
+  return `<svg viewBox="0 0 ${S} ${S}" role="img" aria-label="Posición en el mapa crecimiento-inflación" style="max-width:300px;margin:auto">
+    <rect x="1" y="1" width="${S-2}" height="${S-2}" fill="none" stroke="var(--line)"/>
+    <line x1="${c}" x2="${c}" y1="0" y2="${S}" stroke="var(--line)"/><line y1="${c}" y2="${c}" x1="0" x2="${S}" stroke="var(--line)"/>
+    ${lab(S-8,16,'SOBRECALENT.','end')}${lab(8,16,'ESTANFLACIÓN','start')}${lab(8,S-8,'DESACELERACIÓN','start')}${lab(S-8,S-8,'GOLDILOCKS','end')}
+    ${lab(c+4,c-6,'↑ inflación','start')}${lab(S-8,c+14,'crecimiento →','end')}
+    <circle cx="${px}" cy="${py}" r="16" fill="var(--accent)" fill-opacity=".18"/><circle cx="${px}" cy="${py}" r="6" fill="var(--accent)"/></svg>`;
+}
+
+function kv(obj){
+  return `<div class="tbl"><table><tbody>${Object.entries(obj).filter(([k,v]) => typeof v !== 'object' || v === null)
+    .map(([k,v]) => `<tr><td>${esc(k)}</td><td class="r num">${typeof v === 'number' ? (Math.abs(v) >= 100 ? v.toLocaleString('es') : v) : esc(v ?? 'n/d')}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function render(){
+  const P = R.pilares, C = R.compuesto;
+  const app = document.getElementById('app');
+  app.append($(`<header><div><div class="eyebrow">Escáner macro · horizonte de 1 a 6 semanas</div><h1>S&amp;P 500 y Nasdaq 100</h1></div>
+    <div class="meta"><span>Informe del <b class="num">${R.fecha}</b></span><span>Precios al <span class="num">${R.datos_hasta.precios}</span></span></div></header>`));
+
+  // Semáforo por índice
+  let cards = '';
+  for (const [k, name, etf] of [['SPX','S&P 500','SPY · VOO'],['NDX','Nasdaq 100','QQQ']]){
+    const c = C[k], [sc, st] = sem(c.compuesta), pos = (c.compuesta + 2) / 4 * 100;
+    cards += `<section class="panel idx"><div class="top"><div><div class="eyebrow">${etf}</div><h2>${name}</h2></div><span class="pill ${sc}">${st}</span></div>
+      <div class="top"><span class="score ${cls(c.compuesta)}">${f2(c.compuesta)}</span><span class="note">Confluencia <b class="num">${c.confluencia}</b> pilares</span></div>
+      <div><div class="gauge"><div class="track"></div><div class="mark" style="left:${Math.max(0,Math.min(100,pos))}%"></div></div>
+      <div class="ticks"><span style="left:0">−2</span><span style="left:31.25%">−0,75</span><span style="left:50%">0</span><span style="left:68.75%">+0,75</span><span style="left:100%">+2</span></div></div>
+      <div class="bars">${Object.entries(c.pilares).map(([p, v]) => bar(p, v)).join('')}${(c.faltantes||[]).map(p => bar(p + ' (sin dato)', null)).join('')}</div></section>`;
+  }
+  app.append($(`<div class="grid g2">${cards}</div>`));
+
+  // Régimen + alertas
+  const rg = P.regimen, probs = Object.entries(rg.probabilidades);
+  app.append($(`<div class="grid g2">
+    <section class="panel"><div class="head"><h2>Régimen macro</h2><span class="eyebrow">crecimiento × inflación</span></div>
+      ${quadrant(rg.crecimiento, rg.inflacion)}
+      <div class="quad-probs">${probs.map(([q, p], i) => `<div class="${i===0?'top':''}"><span>${esc(q)}</span><b>${p}%</b></div>`).join('')}</div>
+      <p class="note">Crecimiento <span class="num ${cls(rg.crecimiento)}">${f2(rg.crecimiento)}</span> · Inflación <span class="num ${cls(rg.inflacion)}">${f2(rg.inflacion)}</span>. Escala −1 a +1; mide la dirección frente a la tendencia reciente.</p></section>
+    <section class="panel"><div class="head"><h2>Alertas</h2><span class="eyebrow">${R.alertas.length} activas</span></div>
+      <ul class="alerts">${R.alertas.map(a => `<li class="${a.nivel}"><div><span class="lvl">${esc(a.nivel)}</span>${esc(a.texto)}</div></li>`).join('') || '<li><div>Sin alertas.</div></li>'}</ul>
+      <div><div class="eyebrow" style="margin-bottom:8px">Calendario</div>
+      <div class="tbl"><table><tbody>${(R.eventos||[]).map(e => `<tr><td class="num">${e.fecha}</td><td>${esc(e.evento)}</td></tr>`).join('')}</tbody></table></div></div></section></div>`));
+
+  // Rotación
+  const rot = R.rotacion, mx = Math.max(...rot.map(x => Math.abs(x.score)), 1);
+  app.append($(`<section class="panel"><div class="head"><h2>Hacia dónde rota el dinero</h2><span class="eyebrow">fuerza relativa frente a SPY</span></div>
+    <div class="grid g2"><div class="bars">${rot.map(x => bar(`${x.ticker} · ${x.nombre}`, x.score, mx)).join('')}</div>
+    <div class="tbl"><table><thead><tr><th>Vehículo</th><th class="r">Rel. 4s %</th><th class="r">Rel. 12s %</th><th class="r">Presión</th></tr></thead><tbody>
+    ${rot.map(x => `<tr><td>${esc(x.ticker)} <span class="note">${esc(x.nombre)}</span></td><td class="r num ${cls(x.rel4s)}">${f2(x.rel4s)}</td><td class="r num ${cls(x.rel12s)}">${f2(x.rel12s)}</td><td class="r num ${cls(x.presion)}">${f2(x.presion)}</td></tr>`).join('')}
+    </tbody></table></div></div>
+    <p class="note">Puntuación = 50 % fuerza relativa a 4 semanas, 30 % a 12 semanas y 20 % presión compradora (proxy por volumen, no flujo real de ETF), normalizadas entre vehículos.</p></section>`));
+
+  // Gráficos
+  const base = (pts) => { const b = pts[0][1]; return pts.map(p => [p[0], (p[1]/b - 1) * 100]); };
+  const spy = base(R.historia.SPY), qqq = base(R.historia.QQQ);
+  const liq = P.liquidez.serie_liquidez || [];
+  app.append($(`<div class="grid g2">
+    <section class="panel"><div class="head"><h2>SPY y QQQ</h2><span class="eyebrow">rentabilidad acumulada, 12 meses</span></div>
+      <div class="legend"><span><i style="background:var(--s1)"></i>SPY</span><span><i style="background:var(--s2)"></i>QQQ</span></div>
+      ${line([{pts: spy, color: 'var(--s1)'}, {pts: qqq, color: 'var(--s2)'}], {fmt: v => v.toFixed(0) + '%', zero: true})}</section>
+    <section class="panel"><div class="head"><h2>Liquidez neta de la Fed</h2><span class="eyebrow">activos − TGA − repo inverso, miles de millones $</span></div>
+      ${line([{pts: liq, color: 'var(--s1)', area: true}], {fmt: v => (v/1000).toFixed(2) + 'T'})}
+      <p class="note">Convención de mercado, no serie oficial. Datos semanales (miércoles), FRED.</p></section></div>`));
+  if (H.length > 1){
+    app.append($(`<section class="panel"><div class="head"><h2>Historial de la puntuación compuesta</h2><span class="eyebrow">−2 a +2</span></div>
+      <div class="legend"><span><i style="background:var(--s1)"></i>S&amp;P 500</span><span><i style="background:var(--s2)"></i>Nasdaq 100</span></div>
+      ${line([{pts: H.map(h => [h.fecha, h.SPX_compuesta]), color: 'var(--s1)'}, {pts: H.map(h => [h.fecha, h.NDX_compuesta]), color: 'var(--s2)'}], {fmt: v => v.toFixed(1), zero: true})}</section>`));
+  }
+
+  // Detalle por pilar
+  const comp = (o) => `<div class="bars">${Object.entries(o).map(([k, v]) => bar(k, v, 1)).join('')}</div>`;
+  const nw = P.noticias;
+  app.append($(`<div class="grid g3">
+    <section class="panel"><h2>Liquidez y condiciones</h2>${comp(P.liquidez.componentes)}${kv(P.liquidez.metricas)}</section>
+    <section class="panel"><h2>Política monetaria</h2>${comp(P.politica.componentes)}${kv(Object.fromEntries(Object.entries(P.politica.metricas).filter(([k]) => k !== 'Tono Fed')))}
+      ${P.politica.metricas['Tono Fed'] ? `<p class="note">Lectura del tono de la Fed (${esc(P.politica.metricas['Tono Fed'].fecha)}): ${esc(P.politica.metricas['Tono Fed'].resumen || '')}</p>` : ''}</section>
+    <section class="panel"><h2>Régimen: componentes</h2>${Object.entries(rg.componentes).map(([g, o]) => `<div class="eyebrow">${esc(g)}</div>${comp(o)}`).join('')}</section>
+    <section class="panel" id="flujos"><div class="head"><h2>Flujos y posicionamiento</h2><div class="tabs" role="group" aria-label="Índice">
+      <button type="button" id="tab-spx" aria-pressed="true">SPX</button><button type="button" id="tab-ndx" aria-pressed="false">NDX</button></div></div>
+      <div id="flujos-bars">${comp(P.flujos.componentes.SPX)}</div>${kv(P.flujos.metricas)}</section>
+    <section class="panel"><h2>Internos y rotación</h2>${comp(P.internos.componentes.SPX)}<div class="eyebrow">Nasdaq 100</div>${comp(P.internos.componentes.NDX)}
+      ${kv(P.internos.metricas['Ratios risk-on/off 4s (%)'])}</section>
+    <section class="panel"><h2>Narrativas</h2>${nw.narrativas && nw.narrativas.length ? `<p class="note">Clasificación del ${esc(nw.fecha)}</p><ul class="alerts">${nw.narrativas.map(n => `<li class="${(n.NDX ?? 0) < 0 ? 'media' : 'info'}"><div><b>${esc(n.tema)}</b> · ${esc(n.lectura || '')}<span class="lvl">SPX ${f2(n.SPX)} · NDX ${f2(n.NDX)} · ${esc(n.novedad || '')}</span></div></li>`).join('')}</ul>` : `<p class="note">${esc(nw.nota || 'Sin clasificación esta semana.')}</p>`}</section>
+  </div>`));
+
+  app.append($(`<footer><span>Fuentes: FRED (St. Louis Fed), Yahoo Finance, CFTC (Traders in Financial Futures), Federal Reserve, GDELT. Datos descargados ${esc(R.descargado)}.</span>
+    <span>Información con fines analíticos; no constituye recomendación de inversión.</span></footer>`));
+
+  const set = (k) => { document.getElementById('flujos-bars').innerHTML = comp(P.flujos.componentes[k]);
+    document.getElementById('tab-spx').setAttribute('aria-pressed', k === 'SPX'); document.getElementById('tab-ndx').setAttribute('aria-pressed', k === 'NDX'); };
+  document.getElementById('tab-spx').onclick = () => set('SPX');
+  document.getElementById('tab-ndx').onclick = () => set('NDX');
+}
+render();
+</script>
+</body>
+</html>
