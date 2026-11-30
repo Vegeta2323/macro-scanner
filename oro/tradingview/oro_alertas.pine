@@ -8,12 +8,16 @@
 //  E: COMPRA, cierre cruza −5 % bajo el máximo de 252 + media de 200 subiendo. Stop 2 ATR, objetivo 5R, máx. 120.
 //  G: COMPRA, cierre rompe el máximo de 55 sesiones + media de 200 subiendo. Stop 1,5 ATR, objetivo 3R, máx. 60.
 //  S: VENTA EN CORTO, cierre cruza −10 % bajo el máximo de 252 + rendimiento real subiendo. Stop 1,5 ATR, objetivo 3R, máx. 60.
+//  Riesgo por estrategia por defecto (perfil "equilibrado" del backtest): D 3 %, E 1 %, G 4 %, S 3 %. Con 0 se desactiva.
 //  Cada estrategia simula su posición (como el backtest) para avisar también de las SALIDAS.
 // ============================================================================
 indicator("Oro · Alertas D/E/G/S", overlay = true)
 
 cuenta   = input.float(10000, "Tamaño de la cuenta (USD)", minval = 100)
-riesgo   = input.float(2.0, "Riesgo por operación (%)", minval = 0.1, step = 0.25) / 100
+rD       = input.float(3.0, "Riesgo D por operación (%)", minval = 0, step = 0.5) / 100
+rE       = input.float(1.0, "Riesgo E por operación (%)", minval = 0, step = 0.5) / 100
+rG       = input.float(4.0, "Riesgo G por operación (%)", minval = 0, step = 0.5) / 100
+rS       = input.float(3.0, "Riesgo S por operación (%)", minval = 0, step = 0.5) / 100
 ozLote   = input.float(100, "Onzas por lote en MT4 (Especificación del símbolo)", minval = 1)
 verTabla = input.bool(true, "Mostrar tabla de estado")
 
@@ -44,16 +48,17 @@ type Pos
     float  kStop
     float  rObj
     int    dias
+    float  riesgo
     bool   en   = false
     bool   pend = false
     float  st   = na
     float  ob   = na
     int    bar  = na
 
-var Pos pD = Pos.new("D", "COMPRA · RSI(2) + rend. real", 1, 1.5, 4.0, 30)
-var Pos pE = Pos.new("E", "COMPRA · caída 5 % + tendencia", 1, 2.0, 5.0, 120)
-var Pos pG = Pos.new("G", "COMPRA · ruptura del máximo de 55 + tendencia", 1, 1.5, 3.0, 60)
-var Pos pS = Pos.new("S", "VENTA EN CORTO · caída 10 % + rend. real subiendo", -1, 1.5, 3.0, 60)
+var Pos pD = Pos.new("D", "COMPRA · RSI(2) + rend. real", 1, 1.5, 4.0, 30, rD)
+var Pos pE = Pos.new("E", "COMPRA · caída 5 % + tendencia", 1, 2.0, 5.0, 120, rE)
+var Pos pG = Pos.new("G", "COMPRA · ruptura del máximo de 55 + tendencia", 1, 1.5, 3.0, 60, rG)
+var Pos pS = Pos.new("S", "VENTA EN CORTO · caída 10 % + rend. real subiendo", -1, 1.5, 3.0, 60, rS)
 
 ctx() => " | RSI(2): " + str.tostring(rsi2, "0") + " | Caída vs máx. 252: " + str.tostring(dd * 100, "0.0") +
      " % | Tendencia: " + (tend ? "sí" : "no") + " | Rend. real 20 ses.: " + (ryDisp ? str.tostring(ryCh, "+0.00;-0.00") : "sin datos")
@@ -76,14 +81,14 @@ gestionar(Pos p, bool sig) =>
         if sal != ""
             p.en := false
             alert("ORO · SALIDA " + p.nombre + ": " + sal + ". Cierre " + f(close) + ".", alert.freq_once_per_bar_close)
-    if not p.en and not p.pend and sig
+    if not p.en and not p.pend and sig and p.riesgo > 0
         p.pend := true
         p.st := close - p.dir * p.kStop * atr
         p.ob := close + p.dir * p.rObj * p.kStop * atr
-        oz = math.min(cuenta * riesgo / (p.kStop * atr), cuenta * 10 / close)
+        oz = math.min(cuenta * p.riesgo / (p.kStop * atr), cuenta * 10 / close)
         alert("ORO · SEÑAL " + p.nombre + " (" + p.desc + ", 1:" + str.tostring(p.rObj, "0") + "). Cierre " + f(close) +
              ". Entrada: apertura siguiente. Stop: " + f(p.st) + " | Objetivo: " + f(p.ob) + " | Máx. " + str.tostring(p.dias) +
-             " sesiones. Tamaño (riesgo " + str.tostring(riesgo * 100) + " %): " + str.tostring(oz, "#,##0.0") + " oz = " +
+             " sesiones. Tamaño (riesgo " + str.tostring(p.riesgo * 100) + " %): " + str.tostring(oz, "#,##0.0") + " oz = " +
              str.tostring(oz / ozLote, "0.00") + " lotes" + ctx() + ". Información, no recomendación.", alert.freq_once_per_bar_close)
         true
     else

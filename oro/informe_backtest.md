@@ -144,10 +144,38 @@ Rentabilidad por año de D+E+G+S: 2007 +28 %, 2008 +19 %, 2009 +28 %, 2010 +3 %,
 - Riesgo de sobreajuste: se eligió entre miles de variantes. G y D son robustas en sus familias. S no lo es; tiene lógica económica, pero su resultado fuera de muestra es débil.
 - **Estado al 30-11-2026:** no hay señal. RSI(2) = 80, la tendencia es bajista, el cierre (3.680 $) está lejos del máximo de 55 sesiones (4.425 $) y S ya operó y salió en objetivo (+2,9 R, abr-jun 2026).
 
+## Resultado 7: cuánto arriesgar en cada estrategia (frontera de beneficio, añadido el 30-11-2026)
+Se probaron todas las combinaciones de riesgo de 0 a 4 % por operación en D, E, G y S: 625 carteras (`optimo.py` → `resultados/optimo_riesgos.csv`).
+
+**Máxima rentabilidad para cada caída máxima tolerada (2006-2026):**
+
+| Caída máxima tolerada | D | E | G | S | Rentabilidad anual | Caída máxima | 2006-18 | 2019-26 |
+|---|---|---|---|---|---|---|---|---|
+| ≤ 10 % | 1 % | 1 % | 1 % | 1 % | 6,4 % | −8,5 % | 6,2 % | 6,7 % |
+| ≤ 15 % | 2 % | 0 | 3 % | 1 % | 11,6 % | −14,8 % | 11,3 % | 12,0 % |
+| ≤ 20 % | 3 % | 4 % | 4 % | 2 % | 15,5 % | −19,7 % | 15,2 % | 16,2 % |
+| ≤ 25 % | 4 % | 4 % | 4 % | 4 % | 17,4 % | −22,5 % | 18,5 % | 15,7 % |
+
+**Validación:** se eligieron los riesgos solo con 2006-2018 (caída ≤ 20 %) y salió **D 3 %, E 1 %, G 4 %, S 3 %**. En 2019-2026, años que no se usaron para elegir, rindió un **14,7 % anual** con una caída máxima de −12,8 %. La elección no está sobreajustada.
+
+**Simulación de 5.000 escenarios de 10 años** (bloques de 6 meses remuestreados de la historia; `montecarlo.py` → `resultados/montecarlo.csv`):
+
+| Perfil | Rentabilidad anual (mediana) | Rentabilidad anual (peor 5 %) | Peor caída (mediana) | Peor caída (peor 5 %) | Prob. de caída > 25 % | 10.000 $ en 10 años (mediana) |
+|---|---|---|---|---|---|---|
+| Conservador (1 % cada una) | 6,1 % | 2,7 % | −6,6 % | −11,0 % | 0 % | 18.153 $ |
+| Actual (2 % cada una) | 9,8 % | 4,3 % | −11,4 % | −18,0 % | 0 % | 25.405 $ |
+| **Equilibrado (D 3, E 1, G 4, S 3)** | **14,1 %** | 5,8 % | −14,7 % | −23,2 % | 3 % | 37.419 $ |
+| Agresivo (4 % cada una) | 16,1 % | 6,1 % | −19,2 % | −30,8 % | 18 % | 44.380 $ |
+
+**Lectura:**
+- Más allá del perfil "equilibrado", el beneficio extra es pequeño (+2 puntos al año) y el riesgo de una caída fuerte se multiplica por seis (de 3 % a 18 % de probabilidad de una caída mayor del 25 %).
+- **Con los datos, el perfil equilibrado es el que más beneficio da por unidad de riesgo.** Riesgo simultáneo máximo: G 4 + D 3 + S 3 = 10 % si coinciden 3 posiciones (2,5 % de los días).
+- Advertencias: la simulación remuestrea la misma historia sobre la que se eligieron las estrategias, así que es optimista; lo esperable en real es algo menos. S pesa un 3 % siendo la estrategia menos fiable fuera de muestra; si se quiere prudencia, se puede bajar a 1-2 %.
+
 ## Próximos pasos propuestos
 1. Costes reales del bróker de MT4 (spread y swap de XAUUSD) para recalcular.
 2. Pasar A y B a **Pine Script** para comprobarlas en TradingView con tu XAUUSD y crear las alertas push. El COT se incluye como contexto informativo.
 3. Añadir la sección del oro al tablero web y a las alertas diarias del escáner.
 
 ## Archivos
-`motor.py` (motor), `grid_swing.py`, `grid_cot.py`, `grid_r3.py`, `cartera_r.py`, `motor_ls.py`, `grid_ls.py`, `cartera_ls.py`, `candidatos.py`, `intradia.py`; resultados en `resultados/` (`candidatos.csv`, `operaciones_*.csv`, `curvas_capital.csv`, `grid_swing.csv`, `grid_intradia.csv`).
+`motor.py` (motor), `grid_swing.py`, `grid_cot.py`, `grid_r3.py`, `cartera_r.py`, `motor_ls.py`, `grid_ls.py`, `cartera_ls.py`, `optimo.py`, `montecarlo.py`, `candidatos.py`, `intradia.py`; resultados en `resultados/` (`candidatos.csv`, `operaciones_*.csv`, `curvas_capital.csv`, `grid_swing.csv`, `grid_intradia.csv`).
