@@ -40,7 +40,7 @@ Diferencias esperables:
 4. Avisos que recibirás:
    - **SEÑAL D, E o G (compra de oro)**, **SEÑAL S (venta en corto de oro)**, **SEÑAL J (compra USDJPY)** o **SEÑAL U (compra EURUSD)**: entrada en la apertura siguiente, **stop**, **objetivo** y tamaño en onzas y lotes. En MT4 pon el stop y el take profit en la misma orden. En la S, la orden es **Sell**: el stop queda por encima y el take profit por debajo.
    - **SALIDA** de cualquiera de ellas: stop alcanzado, objetivo alcanzado o salida por tiempo (en ese caso, ciérrala tú).
-5. La tabla arriba a la derecha muestra el estado de los filtros y de las 4 posiciones simuladas.
+5. La tabla arriba a la derecha muestra el estado de los filtros y de las 6 posiciones simuladas.
 
 ## Notas
 - Con 6 estrategias puede haber hasta 4 posiciones abiertas a la vez (ocurrió el 0,8 % de los días). Con 2 % de riesgo cada una, el riesgo total puede llegar al 8 %.
