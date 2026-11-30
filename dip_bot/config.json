@@ -1,0 +1,11 @@
+{
+  "estrategia": "Escalera 3 niveles híbrida 50/50",
+  "aporte_mensual": 100.0,
+  "fraccion_dca": 0.5,
+  "niveles": [[0.10, 2], [0.20, 3], [0.30, 5]],
+  "meses_max_espera": 12,
+  "comision": 0.0005,
+  "indice": "^GSPC",
+  "etf": "SPY",
+  "tasa": "^IRX"
+}

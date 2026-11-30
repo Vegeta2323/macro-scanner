@@ -1,0 +1,21 @@
+{
+ "cash": 0.0,
+ "shares": 0.0,
+ "contributed": 0.0,
+ "pending": 0.0,
+ "months_waiting": 0,
+ "ath": 7818.93017578125,
+ "hit": [
+  true,
+  false,
+  false
+ ],
+ "last_date": "2026-11-27",
+ "last_month": "2026-11",
+ "dca": {
+  "cash": 0.0,
+  "shares": 0.0
+ },
+ "inicio": "2026-11-27",
+ "dd": -0.066689422936834
+}
