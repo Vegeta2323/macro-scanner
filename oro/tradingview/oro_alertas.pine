@@ -1,0 +1,137 @@
+//@version=6
+// ============================================================================
+//  Oro · Alertas A y B (compra tras caídas) — INDICADOR
+//  Proyecto macro-scanner (oro/). Solo información y señales; tú decides y ejecutas.
+//  Uso: gráfico OANDA:XAUUSD en velas DIARIAS (1D).
+//  Crear UNA alerta: Condición = este indicador → "Cualquier llamada a la función alert()".
+//  El indicador simula la posición de cada estrategia (como el backtest) para avisar
+//  también de las SALIDAS (stop, tiempo, cierre sobre la media de 5).
+// ============================================================================
+indicator("Oro · Alertas A/B", overlay = true)
+
+cuenta   = input.float(10000, "Tamaño de la cuenta (USD)", minval = 100)
+riesgo   = input.float(1.0, "Riesgo por operación (%)", minval = 0.1, step = 0.25) / 100
+ozLote   = input.float(100, "Onzas por lote en MT4 (mira la Especificación del símbolo)", minval = 1)
+umbral   = input.float(5.0, "A · Caída desde el máximo de 252 sesiones (%)", step = 0.5) / 100
+kA       = input.float(3.0, "A · Stop (ATR)", step = 0.5)
+diasA    = input.int(30, "A · Salida por tiempo (sesiones)")
+kB       = input.float(2.0, "B · Stop (ATR)", step = 0.5)
+diasB    = input.int(5, "B · Máximo de sesiones")
+usarMacro = input.bool(true, "B · Usar filtro macro (FRED)")
+verTabla = input.bool(true, "Mostrar tabla de estado")
+
+// --- Indicadores (iguales que oro/motor.py) ---
+atr    = ta.sma(ta.tr(true), 14)
+sma200 = ta.sma(close, 200)
+sma5   = ta.sma(close, 5)
+max252 = ta.highest(close, 252)
+dd     = close / max252 - 1
+rsi2   = ta.rsi(close, 2)
+tend   = sma200 > sma200[20]
+ry     = request.security("FRED:DFII10", "D", close, ignore_invalid_symbol = true)
+usd    = request.security("FRED:DTWEXBGS", "D", close, ignore_invalid_symbol = true)
+ryCh   = ry[1] - ry[21]
+usdCh  = usd[1] / usd[21] - 1
+macroDisp = not na(ryCh) and not na(usdCh)
+macroOK   = not usarMacro or (macroDisp and ryCh <= 0 and usdCh <= 0)
+
+sigA = dd <= -umbral and dd[1] > -umbral and tend and bar_index >= 252
+sigB = rsi2 < 10 and tend and macroOK and bar_index >= 252
+
+f(x) => str.tostring(x, "#,##0.00")
+tamano(stopPx) =>
+    oz = math.min(cuenta * riesgo / (close - stopPx), cuenta * 10 / close)
+    str.tostring(oz, "#,##0.0") + " oz = " + str.tostring(oz / ozLote, "0.00") + " lotes"
+
+// --- Simulación de la posición A ---
+var bool  enA = false
+var bool  pendA = false
+var float stA = na
+var int   barA = na
+if pendA
+    pendA := false
+    if open > stA
+        enA := true
+        barA := bar_index
+salA = ""
+if enA
+    if low <= stA
+        salA := "stop alcanzado (" + f(stA) + ")"
+    else if bar_index - barA >= diasA
+        salA := "salida por tiempo (" + str.tostring(diasA) + " sesiones): cerrar"
+    if salA != ""
+        enA := false
+nuevaA = false
+if not enA and not pendA and sigA
+    pendA := true
+    stA := close - kA * atr
+    nuevaA := true
+
+// --- Simulación de la posición B ---
+var bool  enB = false
+var bool  pendB = false
+var float stB = na
+var int   barB = na
+if pendB
+    pendB := false
+    if open > stB
+        enB := true
+        barB := bar_index
+salB = ""
+if enB
+    if low <= stB
+        salB := "stop alcanzado (" + f(stB) + ")"
+    else if close > sma5
+        salB := "cierre sobre la media de 5: cerrar"
+    else if bar_index - barB >= diasB
+        salB := "salida por tiempo (" + str.tostring(diasB) + " sesiones): cerrar"
+    if salB != ""
+        enB := false
+nuevaB = false
+if not enB and not pendB and sigB
+    pendB := true
+    stB := close - kB * atr
+    nuevaB := true
+
+// --- Alertas (una sola alerta en TradingView cubre todo) ---
+ctx = " | Caída vs máx. 252: " + str.tostring(dd * 100, "0.0") + " % | RSI(2): " + str.tostring(rsi2, "0") +
+     " | Tendencia: " + (tend ? "sí" : "no") + " | Macro: " + (macroDisp ? (macroOK ? "favorable" : "desfavorable") : "sin datos")
+if nuevaA
+    alert("ORO · SEÑAL A (caída 5 % + tendencia). Cierre " + f(close) + ". Entrada: apertura siguiente. Stop: " + f(stA) +
+         " (3 ATR). Salida por tiempo: " + str.tostring(diasA) + " sesiones. Tamaño (riesgo " + str.tostring(riesgo * 100) + " %): " +
+         tamano(stA) + ctx + ". Información, no recomendación.", alert.freq_once_per_bar_close)
+if nuevaB
+    alert("ORO · SEÑAL B (RSI(2) + tendencia + macro). Cierre " + f(close) + ". Entrada: apertura siguiente. Stop: " + f(stB) +
+         " (2 ATR). Salida: cierre sobre la media de 5 o " + str.tostring(diasB) + " sesiones. Tamaño: " + tamano(stB) + ctx +
+         ". Información, no recomendación.", alert.freq_once_per_bar_close)
+if salA != ""
+    alert("ORO · SALIDA A: " + salA + ". Cierre " + f(close) + ".", alert.freq_once_per_bar_close)
+if salB != ""
+    alert("ORO · SALIDA B: " + salB + ". Cierre " + f(close) + ".", alert.freq_once_per_bar_close)
+
+// --- Gráfico ---
+plot(sma200, "Media 200", color.new(color.gray, 0), 1)
+plot(max252 * (1 - umbral), "Nivel −5 % del máximo de 252", color.new(color.orange, 0), 1, plot.style_stepline)
+plot(enA ? stA : na, "Stop A", color.new(color.red, 0), 2, plot.style_linebr)
+plot(enB ? stB : na, "Stop B", color.new(color.purple, 0), 2, plot.style_linebr)
+bgcolor(tend ? na : color.new(color.red, 92), title = "Tendencia bajista (sin señales)")
+plotshape(nuevaA, "Señal A", shape.triangleup, location.belowbar, color.new(color.green, 0), text = "A", size = size.small)
+plotshape(nuevaB, "Señal B", shape.triangleup, location.belowbar, color.new(color.teal, 0), text = "B", size = size.small)
+
+// --- Tabla de estado ---
+var table t = table.new(position.top_right, 2, 7, bgcolor = color.new(color.black, 15), border_width = 1)
+if verTabla and barstate.islast
+    table.cell(t, 0, 0, "Oro · estado", text_color = color.white)
+    table.cell(t, 1, 0, str.format_time(time, "dd-MM-yyyy"), text_color = color.white)
+    table.cell(t, 0, 1, "Caída vs máx. 252", text_color = color.white)
+    table.cell(t, 1, 1, str.tostring(dd * 100, "0.0") + " %", text_color = dd <= -umbral ? color.orange : color.white)
+    table.cell(t, 0, 2, "Tendencia (media 200 ↑)", text_color = color.white)
+    table.cell(t, 1, 2, tend ? "SÍ" : "NO", text_color = tend ? color.lime : color.red)
+    table.cell(t, 0, 3, "Macro (rend. real y dólar)", text_color = color.white)
+    table.cell(t, 1, 3, macroDisp ? (macroOK ? "FAVORABLE" : "DESFAVORABLE") : "sin datos FRED", text_color = macroOK ? color.lime : color.red)
+    table.cell(t, 0, 4, "RSI(2)", text_color = color.white)
+    table.cell(t, 1, 4, str.tostring(rsi2, "0"), text_color = rsi2 < 10 ? color.orange : color.white)
+    table.cell(t, 0, 5, "Posición A", text_color = color.white)
+    table.cell(t, 1, 5, enA ? "abierta, stop " + f(stA) : pendA ? "entrar en apertura" : "fuera", text_color = color.white)
+    table.cell(t, 0, 6, "Posición B", text_color = color.white)
+    table.cell(t, 1, 6, enB ? "abierta, stop " + f(stB) : pendB ? "entrar en apertura" : "fuera", text_color = color.white)
