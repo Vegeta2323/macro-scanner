@@ -7,7 +7,7 @@ CONFIG = {"Conservador (1 % cada una)": (0.01,)*4, "Actual (2 % cada una)": (0.0
           "Equilibrado (D 3 · E 1 · G 4 · S 3)": (0.03, 0.01, 0.04, 0.03), "Agresivo (4 % cada una)": (0.04,)*4}
 filas = []
 for nom, rs in CONFIG.items():
-    eq = sum(m.backtest(D, p, riesgo=r)[1] for p, r in zip(EST.values(), rs)) - 300000
+    eq = m.combinar([m.backtest(D, p, riesgo=r)[1] for p, r in zip(EST.values(), rs)])
     men = eq.resample("ME").last().pct_change().dropna().values
     yrs = (eq.index[-1]-eq.index[0]).days/365.25
     cagrs, dds = [], []

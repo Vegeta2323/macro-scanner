@@ -20,8 +20,15 @@ SWAP = {1: 0.06, -1: 0.02}
 APALANC_MAX = 10.0
 
 
-def cargar():
-    d = _cargar()
+# Costes por activo: spread en unidades de precio y swap anual (compra, venta). Supuestos genéricos hasta tener los del bróker.
+COSTES = {"GC_F": (0.30, {1: 0.06, -1: 0.02}),
+          "EURUSD": (0.00012, {1: 0.025, -1: 0.005}),     # comprar EUR/vender USD paga el diferencial de tipos
+          "USDJPY": (0.015, {1: 0.005, -1: 0.045})}        # vender USD/comprar JPY paga el diferencial
+
+
+def cargar(activo="GC_F"):
+    d = _cargar(path=f"data/{activo}.csv")
+    d.attrs["activo"] = activo
     d["MIN252"] = d.Close.rolling(252, min_periods=120).min()
     for n in (20, 55):
         d[f"HH{n}"] = d.Close.rolling(n).max().shift(1)
@@ -32,6 +39,7 @@ def cargar():
     d["F_BAJO200"] = d.Close < d.SMA200
     d["F_RYSUBE"] = d.RY_CH20 > 0                                     # rendimiento real subiendo
     d["F_USDSUBE"] = d.USD_CH20 > 0
+    d["F_USDBAJA"] = d.USD_CH20 <= 0
     d["F_MACROMALO"] = d.F_RYSUBE & d.F_USDSUBE
     d["F_NINGUNO"] = True
     return d
@@ -67,6 +75,7 @@ def senal(d, p: P) -> pd.Series:
 
 
 def backtest(d, p: P, riesgo=0.02, capital0=100_000.0, desde="2006-01-01", hasta=None):
+    spread, swap = COSTES.get(d.attrs.get("activo", "GC_F"), (SPREAD, SWAP))
     d = d[(d.index >= desde) & ((d.index <= hasta) if hasta else True)]
     sig = senal(d, p).values
     O, H, L, C, A, S5 = (d[c].values for c in ["Open", "High", "Low", "Close", "ATR", "SMA5"])
@@ -90,7 +99,7 @@ def backtest(d, p: P, riesgo=0.02, capital0=100_000.0, desde="2006-01-01", hasta
             elif i - pos["i0"] >= p.max_dias: sal, mot = C[i], "tiempo"
             if sal is not None:
                 noches = (idx[i] - pos["t0"]).days
-                pnl = pos["oz"] * (k * (sal - pos["px"]) - SPREAD) - pos["oz"] * pos["px"] * SWAP[k] * noches / 365
+                pnl = pos["oz"] * (k * (sal - pos["px"]) - spread) - pos["oz"] * pos["px"] * swap[k] * noches / 365
                 trades.append(dict(dir=k, entrada=pos["t0"], salida=idx[i], px_entrada=pos["px"], px_salida=sal, motivo=mot,
                                    sesiones=i - pos["i0"], pnl=pnl, R=pnl / pos["riesgo"]))
                 cap += pnl; pos = None
@@ -113,3 +122,10 @@ def metricas(t, e):
     g, l = t.pnl[t.pnl > 0].sum(), -t.pnl[t.pnl < 0].sum()
     return dict(ops=len(t), R_medio=t.R.mean(), R_ano=t.R.sum() / anos, acierto=(t.pnl > 0).mean(),
                 pf=g / l if l > 0 else np.inf, cagr=(e.iloc[-1] / e.iloc[0]) ** (1 / anos) - 1, max_dd=dd)
+
+
+def combinar(curvas, capital0=100_000.0):
+    """Cuenta única: cada día suma los rendimientos de cada estrategia (cada una arriesga su % sobre el capital TOTAL)."""
+    df = pd.concat([c.rename(i) for i, c in enumerate(curvas)], axis=1).sort_index().ffill()
+    ret = df.pct_change().fillna(0).sum(axis=1)
+    return capital0 * (1 + ret).cumprod()

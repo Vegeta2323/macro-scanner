@@ -30,7 +30,7 @@ if __name__ == "__main__":
     filas=[]
     for n in range(1,5):
         for c in itertools.combinations(EST, n):
-            eq = sum(res[k][1] for k in c) - 100000*(len(c)-1)
+            eq = m.combinar([res[k][1] for k in c])
             an = eq.resample("YE").last().pct_change().dropna(); yrs=(eq.index[-1]-eq.index[0]).days/365.25
             cagr=(eq.iloc[-1]/eq.iloc[0])**(1/yrs)-1; dd=(eq/eq.cummax()-1).min()
             def per(a,b):
@@ -39,7 +39,7 @@ if __name__ == "__main__":
                 anos_neg=int((an<0).sum()), r_2011_15=per("2011-09-01","2015-12-31"), r_2026=per("2026-01-01","2027-01-01")))
     c=pd.DataFrame(filas).sort_values("cagr",ascending=False); c.to_csv("resultados/carteras_ls.csv",index=False)
     print(c.round(3).to_string(index=False))
-    best = ["D","E","G","S"]; eq = sum(res[k][1] for k in best) - 300000
+    best = ["D","E","G","S"]; eq = m.combinar([res[k][1] for k in best])
     print("\nD+E+G+S por año:"); print((eq.resample("YE").last().pct_change().dropna()*100).round(1).rename(lambda x:x.year).to_frame("%").T.to_string())
     for k,(t,e) in res.items(): t.to_csv(f"resultados/operaciones_ls_{k}.csv", index=False)
     pd.DataFrame({k:e for k,(t,e) in res.items()}).to_csv("resultados/curvas_ls.csv")

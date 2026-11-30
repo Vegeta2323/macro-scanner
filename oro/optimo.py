@@ -16,7 +16,7 @@ filas = []
 for combo in itertools.product(NIV, repeat=4):
     act = [(k, r) for k, r in zip(EST, combo) if r > 0]
     if not act: continue
-    eq = sum(cache[a] for a in act) - 100000 * (len(act) - 1)
+    eq = m.combinar([cache[a] for a in act])
     f = dict(D=combo[0], E=combo[1], G=combo[2], S=combo[3], riesgo_max_simult=None)
     f.update({f"{k}_tot": v for k, v in stats(eq).items()})
     f.update({f"{k}_is": v for k, v in stats(eq[eq.index <= "2018-12-31"]).items()})
@@ -33,5 +33,5 @@ print("\n== Validación: elegir con 2006-2018 (caída ≤ límite) y medir en 20
 for lim in [0.15, 0.20, 0.25]:
     q = r[r.dd_is >= -lim].sort_values("cagr_is", ascending=False).head(1)
     print(f"límite {lim:.0%} →"); print(q[cols].round(3).to_string(index=False))
-eq_ref = sum(cache[(k, 0.02)] for k in EST) - 300000
+eq_ref = m.combinar([cache[(k, 0.02)] for k in EST])
 print("\nReferencia D+E+G+S al 2 % cada una:", {k: round(v, 3) for k, v in stats(eq_ref).items()})

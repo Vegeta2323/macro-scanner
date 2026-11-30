@@ -172,10 +172,61 @@ Se probaron todas las combinaciones de riesgo de 0 a 4 % por operación en D, E,
 - **Con los datos, el perfil equilibrado es el que más beneficio da por unidad de riesgo.** Riesgo simultáneo máximo: G 4 + D 3 + S 3 = 10 % si coinciden 3 posiciones (2,5 % de los días).
 - Advertencias: la simulación remuestrea la misma historia sobre la que se eligieron las estrategias, así que es optimista; lo esperable en real es algo menos. S pesa un 3 % siendo la estrategia menos fiable fuera de muestra; si se quiere prudencia, se puede bajar a 1-2 %.
 
+## Resultado 8: oro + dólar, y corrección del método de cartera (añadido el 30-11-2026)
+
+### Corrección importante del método de combinación
+Hasta el resultado 7, las carteras se combinaban sumando las curvas de capital de cada estrategia como si fueran **subcuentas separadas** de 100.000 $. Ese método infravalora la cartera: cada estrategia solo compone sobre sus propias ganancias. En una **cuenta única**, cada operación arriesga su % sobre el capital **total**. Ahora `motor_ls.combinar()` suma cada día los rendimientos de todas las estrategias. Rehechos con este método `cartera_ls.py`, `optimo.py` y `montecarlo.py`:
+
+| Perfil (solo oro) | Anual histórico | Peor caída histórica | Peor caída simulada (mediana / peor 5 %) | Prob. de caída > 25 % |
+|---|---|---|---|---|
+| 1 % en cada una | 9,5 % | −12,0 % | −9,6 % / −15,8 % | 0 % |
+| **2 % en cada una (elección del usuario)** | **19,0 %** | −22,5 % | −18,9 % / −29,3 % | 15 % |
+| "Equilibrado" (D 3, E 1, G 4, S 3) | 28,6 % | −30,2 % | −24,2 % / −36,7 % | 46 % |
+| 4 % en cada una | 37,1 % | −41,7 % | −34,9 % / −52,0 % | 92 % |
+
+→ **Se retira la propuesta del perfil "equilibrado"**: con el método correcto su riesgo es mucho mayor de lo calculado. El 2 % en cada estrategia está cerca de la frontera óptima: con una caída tolerada ≤ 20 %, la frontera da D 2, E 1, G 2, S 2 → 17,6 % anual, −19,5 %. Las cifras de los resultados 6 y 7 calculadas con el método anterior quedan sustituidas por estas.
+
+### ¿Se mueven al revés el oro y el dólar?
+- Correlación semanal 2006-2026: oro frente a DXY −0,45, frente a EURUSD +0,36 y frente a USDJPY −0,24. Fue negativa con el DXY **los 21 años** (entre −0,12 y −0,67).
+- En los 51 meses en que el oro cayó más de un 3 %, el DXY subió en el 76 % de los casos, pero solo +1,4 % de media frente a −6,0 % del oro. Volatilidad anual: oro 18 %, DXY 7,5 %, EURUSD 8,7 %, USDJPY 9,8 %.
+- Durante las 34 operaciones S (corto en el oro), el DXY subió solo el 53 % de las veces: **como señal directa ("el oro baja, compro dólar") no aporta**.
+
+### Estrategias propias del dólar (`grid_fx.py`, 8.316 variantes en EURUSD y USDJPY, en ambas direcciones)
+- **EURUSD:** 206 de 4.158 variantes positivas en ambos periodos. **USDJPY:** 584 de 4.158. El dólar es más difícil que el oro.
+- Familias robustas con objetivo ≥ 1:3:
+  - USDJPY, comprar la ruptura del máximo de 55 con tendencia: el 100 % de las variantes son positivas en ambos periodos.
+  - EURUSD, comprar tras una caída del 5 % desde su máximo de 1 año: 93 %.
+- Costes supuestos: EURUSD, spread de 1,2 pips y swap de −2,5 % al comprar / −0,5 % al vender; USDJPY, spread de 1,5 pips y swap de −0,5 % al comprar / −4,5 % al vender.
+
+| Estrategia (2 % de riesgo) | Op. al año | Acierto | R medio | R al año | Máx. caída | 2011-15 | 2026 |
+|---|---|---|---|---|---|---|---|
+| **J · Compra USDJPY (dólar ↑): ruptura del máximo de 55 + tendencia** (2 ATR, 4R, 60 ses.) | 2,0 | 41 % | +0,59 | 1,15 | −12,8 % | **+18,5 R** | +2,0 R |
+| **U · Compra EURUSD (dólar ↓): caída del 5 % desde el máximo de 252** (1,5 ATR, 4R, 30 ses.) | 1,7 | 50 % | +0,56 | 0,96 | −14,2 % | −1,3 R | +0,6 R |
+
+Correlación mensual de J con las compras de oro: entre −0,15 y +0,01. J gana cuando el dólar sube con fuerza, que es justo cuando el oro sufre.
+
+### Cartera oro + dólar (cuenta única; `cartera_oro_dolar.py` y `montecarlo_od.py`)
+
+| Cartera | Anual histórico | Peor caída histórica | Años negativos | Peor año | 2011-15 | 2019-26 anual | Simul.: anual (mediana) | Simul.: peor caída (mediana / peor 5 %) | Prob. de caída > 25 % |
+|---|---|---|---|---|---|---|---|---|---|
+| Solo oro · 2 % en D, E, G, S | 19,0 % | −22,5 % | 3 de 20 | −6,9 % | +10,8 % | 25,9 % | 18,8 % | −18,6 % / −29,5 % | 14 % |
+| **Oro + dólar · 2 % en las 6** | **23,7 %** | −29,3 % | **1 de 20** | −5,9 % | **+53,5 %** | 32,9 % | **23,6 %** | **−18,6 % / −29,2 %** | 14 % |
+| Oro + dólar · 1,5 % en las 6 | 17,7 % | −22,6 % | 1 de 20 | −4,3 % | +39,0 % | 24,3 % | 17,2 % | −14,5 % / −22,5 % | **2 %** |
+
+**Lectura:**
+- Con el **mismo riesgo simulado** (peor caída mediana de −18,6 % y probabilidad del 14 % de caer más de un 25 %), añadir el dólar sube la rentabilidad de **18,8 % a 23,6 % anual**. Alternativa: el mismo beneficio que solo oro (≈ 17-18 %) con mucho menos riesgo (probabilidad del 2 % en lugar del 14 %), bajando todo al 1,5 %.
+- La mejora viene de la **diversificación**, no de "el oro baja, compro dólar" directamente.
+- Posiciones simultáneas con 6 estrategias: ninguna el 19,6 % de los días, 1 el 43,4 %, 2 el 28,6 %, 3 el 7,6 % y 4 el 0,8 %. Con 2 % por operación, el riesgo total máximo es del 8 %.
+- **Advertencias:**
+  - Las simulaciones remuestrean la misma historia con la que se eligieron las estrategias: son optimistas.
+  - Rentabilidades del 20-30 % anual con caídas del 20-30 % exigen mucha disciplina, y en real lo esperable es menos.
+  - En MT4, 1 lote de divisas suele ser de 100.000 unidades: con cuentas pequeñas hacen falta microlotes (0,01).
+- Scripts de TradingView: el indicador de alertas cubre ahora D, E, G, S, J y U desde el gráfico del oro con **una sola alerta** (lee EURUSD y USDJPY con `request.security`). El backtest admite J y U en sus gráficos.
+
 ## Próximos pasos propuestos
 1. Costes reales del bróker de MT4 (spread y swap de XAUUSD) para recalcular.
 2. Pasar A y B a **Pine Script** para comprobarlas en TradingView con tu XAUUSD y crear las alertas push. El COT se incluye como contexto informativo.
 3. Añadir la sección del oro al tablero web y a las alertas diarias del escáner.
 
 ## Archivos
-`motor.py` (motor), `grid_swing.py`, `grid_cot.py`, `grid_r3.py`, `cartera_r.py`, `motor_ls.py`, `grid_ls.py`, `cartera_ls.py`, `optimo.py`, `montecarlo.py`, `candidatos.py`, `intradia.py`; resultados en `resultados/` (`candidatos.csv`, `operaciones_*.csv`, `curvas_capital.csv`, `grid_swing.csv`, `grid_intradia.csv`).
+`motor.py` (motor), `grid_swing.py`, `grid_cot.py`, `grid_r3.py`, `cartera_r.py`, `motor_ls.py`, `grid_ls.py`, `cartera_ls.py`, `optimo.py`, `montecarlo.py`, `grid_fx.py`, `cartera_oro_dolar.py`, `montecarlo_od.py`, `candidatos.py`, `intradia.py`; resultados en `resultados/` (`candidatos.csv`, `operaciones_*.csv`, `curvas_capital.csv`, `grid_swing.csv`, `grid_intradia.csv`).

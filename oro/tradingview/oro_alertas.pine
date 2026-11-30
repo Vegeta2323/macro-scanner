@@ -1,49 +1,62 @@
 //@version=6
 // ============================================================================
-//  Oro · Alertas del sistema D/E/G/S — INDICADOR (compras y ventas en corto)
+//  Oro + dólar · Alertas del sistema D/E/G/S + J/U — INDICADOR (una sola alerta)
 //  Proyecto macro-scanner (oro/). Solo información y señales; tú decides y ejecutas.
-//  Uso: gráfico OANDA:XAUUSD en velas DIARIAS (1D).
+//  Uso: gráfico OANDA:XAUUSD en velas DIARIAS (1D). EURUSD y USDJPY se leen desde aquí.
 //  Crear UNA alerta: Condición = este indicador → "Cualquier llamada a la función alert()".
-//  D: COMPRA, RSI(2) < 10 + rendimiento real sin subir en 20 sesiones. Stop 1,5 ATR, objetivo 4R, máx. 30 sesiones.
-//  E: COMPRA, cierre cruza −5 % bajo el máximo de 252 + media de 200 subiendo. Stop 2 ATR, objetivo 5R, máx. 120.
-//  G: COMPRA, cierre rompe el máximo de 55 sesiones + media de 200 subiendo. Stop 1,5 ATR, objetivo 3R, máx. 60.
-//  S: VENTA EN CORTO, cierre cruza −10 % bajo el máximo de 252 + rendimiento real subiendo. Stop 1,5 ATR, objetivo 3R, máx. 60.
-//  Riesgo por estrategia por defecto (perfil "equilibrado" del backtest): D 3 %, E 1 %, G 4 %, S 3 %. Con 0 se desactiva.
-//  Cada estrategia simula su posición (como el backtest) para avisar también de las SALIDAS.
+//  ORO (XAUUSD)
+//   D: COMPRA, RSI(2) < 10 + rendimiento real sin subir en 20 sesiones. Stop 1,5 ATR, objetivo 4R, máx. 30 sesiones.
+//   E: COMPRA, cierre cruza −5 % bajo el máximo de 252 + media de 200 subiendo. Stop 2 ATR, objetivo 5R, máx. 120.
+//   G: COMPRA, cierre rompe el máximo de 55 sesiones + media de 200 subiendo. Stop 1,5 ATR, objetivo 3R, máx. 60.
+//   S: VENTA EN CORTO, cierre cruza −10 % bajo el máximo de 252 + rendimiento real subiendo. Stop 1,5 ATR, 3R, máx. 60.
+//  DÓLAR
+//   J: COMPRA USDJPY (dólar ↑), cierre rompe el máximo de 55 + media de 200 subiendo. Stop 2 ATR, objetivo 4R, máx. 60.
+//   U: COMPRA EURUSD (dólar ↓), cierre cruza −5 % bajo el máximo de 252. Stop 1,5 ATR, objetivo 4R, máx. 30.
+//  Riesgo por defecto: 2 % por operación en cada estrategia (0 = desactivada).
 // ============================================================================
-indicator("Oro · Alertas D/E/G/S", overlay = true)
+indicator("Oro + dólar · Alertas D/E/G/S/J/U", overlay = true)
 
 cuenta   = input.float(10000, "Tamaño de la cuenta (USD)", minval = 100)
-rD       = input.float(3.0, "Riesgo D por operación (%)", minval = 0, step = 0.5) / 100
-rE       = input.float(1.0, "Riesgo E por operación (%)", minval = 0, step = 0.5) / 100
-rG       = input.float(4.0, "Riesgo G por operación (%)", minval = 0, step = 0.5) / 100
-rS       = input.float(3.0, "Riesgo S por operación (%)", minval = 0, step = 0.5) / 100
-ozLote   = input.float(100, "Onzas por lote en MT4 (Especificación del símbolo)", minval = 1)
+rD       = input.float(2.0, "Riesgo D (%)", minval = 0, step = 0.5) / 100
+rE       = input.float(2.0, "Riesgo E (%)", minval = 0, step = 0.5) / 100
+rG       = input.float(2.0, "Riesgo G (%)", minval = 0, step = 0.5) / 100
+rS       = input.float(2.0, "Riesgo S (%)", minval = 0, step = 0.5) / 100
+rJ       = input.float(2.0, "Riesgo J · USDJPY (%)", minval = 0, step = 0.5) / 100
+rU       = input.float(2.0, "Riesgo U · EURUSD (%)", minval = 0, step = 0.5) / 100
+ozLote   = input.float(100, "Onzas por lote de XAUUSD en MT4", minval = 1)
+fxLote   = input.float(100000, "Unidades por lote de divisas en MT4", minval = 1)
+symJ     = input.symbol("OANDA:USDJPY", "Símbolo USDJPY")
+symU     = input.symbol("OANDA:EURUSD", "Símbolo EURUSD")
 verTabla = input.bool(true, "Mostrar tabla de estado")
 
-// --- Indicadores (iguales que oro/motor_ls.py) ---
-atr    = ta.sma(ta.tr(true), 14)
-sma200 = ta.sma(close, 200)
-max252 = ta.highest(close, 252)
-max55  = ta.highest(close, 55)[1]
-dd     = close / max252 - 1
-rsi2   = ta.rsi(close, 2)
-tend   = sma200 > sma200[20]
+// --- Datos de cada activo (mismos indicadores que oro/motor_ls.py) ---
+datos() =>
+    a    = ta.sma(ta.tr(true), 14)
+    s200 = ta.sma(close, 200)
+    mx   = ta.highest(close, 252)
+    [open, high, low, close, a, close / mx - 1, ta.highest(close, 55)[1], s200 > s200[20], ta.rsi(close, 2)]
+
+[oX, hX, lX, cX, aX, ddX, m55X, tendX, rsiX] = datos()
+[oJ, hJ, lJ, cJ, aJ, ddJ, m55J, tendJ, rsiJ] = request.security(symJ, "D", datos(), lookahead = barmerge.lookahead_off)
+[oU, hU, lU, cU, aU, ddU, m55U, tendU, rsiU] = request.security(symU, "D", datos(), lookahead = barmerge.lookahead_off)
 ry     = request.security("FRED:DFII10", "D", close, ignore_invalid_symbol = true)
 ryCh   = ry[1] - ry[21]
 ryDisp = not na(ryCh)
 listo  = bar_index >= 252
 
-sigD = listo and rsi2 < 10 and ryDisp and ryCh <= 0
-sigE = listo and dd <= -0.05 and dd[1] > -0.05 and tend
-sigG = listo and close > max55 and tend
-sigS = listo and dd <= -0.10 and dd[1] > -0.10 and ryDisp and ryCh > 0
+sigD = listo and rsiX < 10 and ryDisp and ryCh <= 0
+sigE = listo and ddX <= -0.05 and ddX[1] > -0.05 and tendX
+sigG = listo and cX > m55X and tendX
+sigS = listo and ddX <= -0.10 and ddX[1] > -0.10 and ryDisp and ryCh > 0
+sigJ = listo and cJ > m55J and tendJ
+sigU = listo and ddU <= -0.05 and ddU[1] > -0.05
 
-f(x) => str.tostring(x, "#,##0.00")
+fmt(x, d) => str.tostring(x, d)
 
 type Pos
     string nombre
     string desc
+    string activo     // "oro", "USDJPY" o "EURUSD"
     int    dir
     float  kStop
     float  rObj
@@ -55,81 +68,99 @@ type Pos
     float  ob   = na
     int    bar  = na
 
-var Pos pD = Pos.new("D", "COMPRA · RSI(2) + rend. real", 1, 1.5, 4.0, 30, rD)
-var Pos pE = Pos.new("E", "COMPRA · caída 5 % + tendencia", 1, 2.0, 5.0, 120, rE)
-var Pos pG = Pos.new("G", "COMPRA · ruptura del máximo de 55 + tendencia", 1, 1.5, 3.0, 60, rG)
-var Pos pS = Pos.new("S", "VENTA EN CORTO · caída 10 % + rend. real subiendo", -1, 1.5, 3.0, 60, rS)
+var Pos pD = Pos.new("D", "COMPRA oro · RSI(2) + rend. real", "oro", 1, 1.5, 4.0, 30, rD)
+var Pos pE = Pos.new("E", "COMPRA oro · caída 5 % + tendencia", "oro", 1, 2.0, 5.0, 120, rE)
+var Pos pG = Pos.new("G", "COMPRA oro · ruptura del máximo de 55 + tendencia", "oro", 1, 1.5, 3.0, 60, rG)
+var Pos pS = Pos.new("S", "VENTA EN CORTO oro · caída 10 % + rend. real subiendo", "oro", -1, 1.5, 3.0, 60, rS)
+var Pos pJ = Pos.new("J", "COMPRA USDJPY (dólar sube) · ruptura del máximo de 55 + tendencia", "USDJPY", 1, 2.0, 4.0, 60, rJ)
+var Pos pU = Pos.new("U", "COMPRA EURUSD (dólar baja) · caída 5 % del euro", "EURUSD", 1, 1.5, 4.0, 30, rU)
 
-ctx() => " | RSI(2): " + str.tostring(rsi2, "0") + " | Caída vs máx. 252: " + str.tostring(dd * 100, "0.0") +
-     " % | Tendencia: " + (tend ? "sí" : "no") + " | Rend. real 20 ses.: " + (ryDisp ? str.tostring(ryCh, "+0.00;-0.00") : "sin datos")
+// Tamaño de la posición para arriesgar p.riesgo de la cuenta (en USD)
+tamano(Pos p, float c, float dist) =>
+    string r = ""
+    if p.activo == "oro"
+        oz = math.min(cuenta * p.riesgo / dist, cuenta * 10 / c)
+        r := fmt(oz, "#,##0.0") + " oz = " + fmt(oz / ozLote, "0.00") + " lotes"
+    else
+        u = p.activo == "USDJPY" ? cuenta * p.riesgo * c / dist : cuenta * p.riesgo / dist   // USDJPY: la pérdida está en JPY
+        r := fmt(u, "#,##0") + " unidades = " + fmt(u / fxLote, "0.00") + " lotes"
+    r
 
-// Gestiona una estrategia y lanza sus alertas de entrada y salida
-gestionar(Pos p, bool sig) =>
+// Gestiona una estrategia con los precios de su activo y lanza sus alertas
+gestionar(Pos p, bool sig, float o, float h, float l, float c, float a) =>
+    dec = p.activo == "USDJPY" ? "#,##0.000" : p.activo == "EURUSD" ? "0.00000" : "#,##0.00"
     string sal = ""
     if p.pend
         p.pend := false
-        if (open - p.st) * p.dir > 0
+        if (o - p.st) * p.dir > 0
             p.en  := true
             p.bar := bar_index
     if p.en
-        if (p.dir == 1 ? low <= p.st : high >= p.st)
-            sal := "stop alcanzado (" + f(p.st) + ")"
-        else if (p.dir == 1 ? high >= p.ob : low <= p.ob)
-            sal := "OBJETIVO 1:" + str.tostring(p.rObj, "0") + " alcanzado (" + f(p.ob) + ")"
+        if (p.dir == 1 ? l <= p.st : h >= p.st)
+            sal := "stop alcanzado (" + fmt(p.st, dec) + ")"
+        else if (p.dir == 1 ? h >= p.ob : l <= p.ob)
+            sal := "OBJETIVO 1:" + fmt(p.rObj, "0") + " alcanzado (" + fmt(p.ob, dec) + ")"
         else if bar_index - p.bar >= p.dias
             sal := "salida por tiempo (" + str.tostring(p.dias) + " sesiones): cerrar"
         if sal != ""
             p.en := false
-            alert("ORO · SALIDA " + p.nombre + ": " + sal + ". Cierre " + f(close) + ".", alert.freq_once_per_bar_close)
-    if not p.en and not p.pend and sig and p.riesgo > 0
+            alert(p.activo + " · SALIDA " + p.nombre + ": " + sal + ". Cierre " + fmt(c, dec) + ".", alert.freq_once_per_bar_close)
+    if not p.en and not p.pend and sig and p.riesgo > 0 and not na(a)
         p.pend := true
-        p.st := close - p.dir * p.kStop * atr
-        p.ob := close + p.dir * p.rObj * p.kStop * atr
-        oz = math.min(cuenta * p.riesgo / (p.kStop * atr), cuenta * 10 / close)
-        alert("ORO · SEÑAL " + p.nombre + " (" + p.desc + ", 1:" + str.tostring(p.rObj, "0") + "). Cierre " + f(close) +
-             ". Entrada: apertura siguiente. Stop: " + f(p.st) + " | Objetivo: " + f(p.ob) + " | Máx. " + str.tostring(p.dias) +
-             " sesiones. Tamaño (riesgo " + str.tostring(p.riesgo * 100) + " %): " + str.tostring(oz, "#,##0.0") + " oz = " +
-             str.tostring(oz / ozLote, "0.00") + " lotes" + ctx() + ". Información, no recomendación.", alert.freq_once_per_bar_close)
+        p.st := c - p.dir * p.kStop * a
+        p.ob := c + p.dir * p.rObj * p.kStop * a
+        alert(p.activo + " · SEÑAL " + p.nombre + " (" + p.desc + ", 1:" + fmt(p.rObj, "0") + "). Cierre " + fmt(c, dec) +
+             ". Entrada: apertura siguiente. Stop: " + fmt(p.st, dec) + " | Objetivo: " + fmt(p.ob, dec) + " | Máx. " +
+             str.tostring(p.dias) + " sesiones. Tamaño (riesgo " + fmt(p.riesgo * 100, "0.0") + " %): " + tamano(p, c, p.kStop * a) +
+             ". Información, no recomendación.", alert.freq_once_per_bar_close)
         true
     else
         false
 
-nD = gestionar(pD, sigD)
-nE = gestionar(pE, sigE)
-nG = gestionar(pG, sigG)
-nS = gestionar(pS, sigS)
+nD = gestionar(pD, sigD, oX, hX, lX, cX, aX)
+nE = gestionar(pE, sigE, oX, hX, lX, cX, aX)
+nG = gestionar(pG, sigG, oX, hX, lX, cX, aX)
+nS = gestionar(pS, sigS, oX, hX, lX, cX, aX)
+nJ = gestionar(pJ, sigJ, oJ, hJ, lJ, cJ, aJ)
+nU = gestionar(pU, sigU, oU, hU, lU, cU, aU)
 
-// --- Gráfico ---
-plot(sma200, "Media 200", color.new(color.gray, 0), 1)
+// --- Gráfico (solo oro) ---
+plot(ta.sma(close, 200), "Media 200", color.new(color.gray, 0), 1)
 plot(pD.en ? pD.st : na, "Stop D", color.new(color.red, 0), 1, plot.style_linebr)
 plot(pE.en ? pE.st : na, "Stop E", color.new(color.red, 0), 1, plot.style_linebr)
 plot(pG.en ? pG.st : na, "Stop G", color.new(color.red, 0), 1, plot.style_linebr)
 plot(pS.en ? pS.st : na, "Stop S (corto)", color.new(color.orange, 0), 2, plot.style_linebr)
-bgcolor(tend ? na : color.new(color.red, 92), title = "Tendencia bajista")
+bgcolor(tendX ? na : color.new(color.red, 92), title = "Tendencia bajista del oro")
 plotshape(nD, "Señal D", shape.triangleup, location.belowbar, color.new(color.green, 0), text = "D", size = size.small)
 plotshape(nE, "Señal E", shape.triangleup, location.belowbar, color.new(color.teal, 0), text = "E", size = size.small)
 plotshape(nG, "Señal G", shape.triangleup, location.belowbar, color.new(color.blue, 0), text = "G", size = size.small)
 plotshape(nS, "Señal S", shape.triangledown, location.abovebar, color.new(color.red, 0), text = "S", size = size.small)
+plotshape(nJ, "Señal J (USDJPY)", shape.diamond, location.top, color.new(color.purple, 0), text = "J", size = size.tiny)
+plotshape(nU, "Señal U (EURUSD)", shape.diamond, location.top, color.new(color.navy, 0), text = "U", size = size.tiny)
 
 // --- Tabla de estado ---
-estado(Pos p) => p.en ? (p.dir == 1 ? "comprado" : "en corto") + " · stop " + f(p.st) + " · obj. " + f(p.ob) : p.pend ? "entrar en apertura" : "fuera"
-var table t = table.new(position.top_right, 2, 9, bgcolor = color.new(color.black, 15), border_width = 1)
+estado(Pos p) =>
+    dec = p.activo == "USDJPY" ? "#,##0.000" : p.activo == "EURUSD" ? "0.00000" : "#,##0.00"
+    p.en ? (p.dir == 1 ? "comprado" : "en corto") + " · stop " + fmt(p.st, dec) + " · obj. " + fmt(p.ob, dec) : p.pend ? "entrar en apertura" : "fuera"
+var table t = table.new(position.top_right, 2, 11, bgcolor = color.new(color.black, 15), border_width = 1)
 if verTabla and barstate.islast
-    table.cell(t, 0, 0, "Oro · estado", text_color = color.white)
+    table.cell(t, 0, 0, "Estado", text_color = color.white)
     table.cell(t, 1, 0, str.format_time(time, "dd-MM-yyyy"), text_color = color.white)
-    table.cell(t, 0, 1, "RSI(2)", text_color = color.white)
-    table.cell(t, 1, 1, str.tostring(rsi2, "0"), text_color = rsi2 < 10 ? color.orange : color.white)
-    table.cell(t, 0, 2, "Rend. real 20 ses.", text_color = color.white)
-    table.cell(t, 1, 2, ryDisp ? str.tostring(ryCh, "+0.00;-0.00") : "sin datos FRED", text_color = color.white)
-    table.cell(t, 0, 3, "Caída vs máx. 252", text_color = color.white)
-    table.cell(t, 1, 3, str.tostring(dd * 100, "0.0") + " %", text_color = color.white)
-    table.cell(t, 0, 4, "Tendencia (media 200 ↑)", text_color = color.white)
-    table.cell(t, 1, 4, tend ? "SÍ" : "NO", text_color = tend ? color.lime : color.red)
-    table.cell(t, 0, 5, "D (compra)", text_color = color.white)
-    table.cell(t, 1, 5, estado(pD), text_color = color.white)
-    table.cell(t, 0, 6, "E (compra)", text_color = color.white)
-    table.cell(t, 1, 6, estado(pE), text_color = color.white)
-    table.cell(t, 0, 7, "G (compra)", text_color = color.white)
-    table.cell(t, 1, 7, estado(pG), text_color = color.white)
-    table.cell(t, 0, 8, "S (corto)", text_color = color.white)
-    table.cell(t, 1, 8, estado(pS), text_color = color.white)
+    table.cell(t, 0, 1, "Oro: RSI(2) · caída vs máx. 252", text_color = color.white)
+    table.cell(t, 1, 1, fmt(rsiX, "0") + " · " + fmt(ddX * 100, "0.0") + " %", text_color = color.white)
+    table.cell(t, 0, 2, "Oro: tendencia · rend. real 20 ses.", text_color = color.white)
+    table.cell(t, 1, 2, (tendX ? "SÍ" : "NO") + " · " + (ryDisp ? fmt(ryCh, "+0.00;-0.00") : "sin datos FRED"), text_color = color.white)
+    table.cell(t, 0, 3, "USDJPY: tendencia · EURUSD: caída", text_color = color.white)
+    table.cell(t, 1, 3, (tendJ ? "SÍ" : "NO") + " · " + fmt(ddU * 100, "0.0") + " %", text_color = color.white)
+    table.cell(t, 0, 4, "D (compra oro)", text_color = color.white)
+    table.cell(t, 1, 4, estado(pD), text_color = color.white)
+    table.cell(t, 0, 5, "E (compra oro)", text_color = color.white)
+    table.cell(t, 1, 5, estado(pE), text_color = color.white)
+    table.cell(t, 0, 6, "G (compra oro)", text_color = color.white)
+    table.cell(t, 1, 6, estado(pG), text_color = color.white)
+    table.cell(t, 0, 7, "S (corto oro)", text_color = color.white)
+    table.cell(t, 1, 7, estado(pS), text_color = color.white)
+    table.cell(t, 0, 8, "J (compra USDJPY)", text_color = color.white)
+    table.cell(t, 1, 8, estado(pJ), text_color = color.white)
+    table.cell(t, 0, 9, "U (compra EURUSD)", text_color = color.white)
+    table.cell(t, 1, 9, estado(pU), text_color = color.white)
