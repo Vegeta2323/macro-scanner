@@ -21,7 +21,7 @@ APALANC_MAX = 10.0
 
 
 # Costes por activo: spread en unidades de precio y swap anual (compra, venta). Supuestos genéricos hasta tener los del bróker.
-COSTES = {"GC_F": (0.30, {1: 0.06, -1: 0.02}),
+COSTES = {"GC_F": (0.30, {1: 0.09, -1: -0.0035}),   # swap real LiteFinance (30-11-2026): largo -89,1 pt/lote/noche (~9 % anual), corto +3,45 pt (~+0,35 %)
           "EURUSD": (0.00012, {1: 0.025, -1: 0.005}),     # comprar EUR/vender USD paga el diferencial de tipos
           "USDJPY": (0.015, {1: 0.005, -1: 0.045})}        # vender USD/comprar JPY paga el diferencial
 

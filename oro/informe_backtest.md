@@ -223,6 +223,21 @@ Correlación mensual de J con las compras de oro: entre −0,15 y +0,01. J gana 
   - En MT4, 1 lote de divisas suele ser de 100.000 unidades: con cuentas pequeñas hacen falta microlotes (0,01).
 - Scripts de TradingView: el indicador de alertas cubre ahora D, E, G, S, J y U desde el gráfico del oro con **una sola alerta** (lee EURUSD y USDJPY con `request.security`). El backtest admite J y U en sus gráficos.
 
+## Resultado 9: costes reales del oro en LiteFinance (30-11-2026)
+Datos de la especificación de XAUUSD en la demo MT4 de LiteFinance: contrato de 100 oz, lote mínimo 0,01 y paso 0,01, máximo 100, nivel de stops 0, ejecución a mercado, swap triple los miércoles, sin sesión los domingos (cotiza lunes a viernes de 01:00 a 23:59 hora del servidor). Swap largo **−89,136 puntos por lote y noche** (−0,89 $/oz, unos **−9 % anual** al precio actual) y swap corto **+3,45 puntos** (+0,35 % anual). El spread es flotante y aún no está medido.
+
+Se sustituyó el supuesto anterior (−6 % anual al comprar, −2 % al vender) por los reales. Efecto en el backtest, cuenta única, riesgo del 2 % por operación en cada estrategia:
+
+| Cartera | Anual (antes → ahora) | Peor caída histórica (antes → ahora) | Años negativos (de 20) | Prob. de caída > 25 % (simulada) |
+|---|---|---|---|---|
+| Solo oro (D, E, G, S) | 19,0 % → **16,8 %** | −22,5 % → **−26,7 %** | 3 → 4 | 14 % → 22 % |
+| Oro + dólar, las 6 al 2 % | 23,7 % → **21,5 %** | −29,3 % → **−33,3 %** | 1 → 3 | 14 % → 21 % |
+| Oro + dólar, las 6 al 1,5 % | 17,7 % → **16,1 %** | −22,6 % → **−25,9 %** | 1 → 3 | 2 % → 4 % |
+
+- El swap solo afecta a las compras largas del oro. J y U siguen con swaps supuestos hasta tener los de EURUSD y USDJPY.
+- Es un cálculo **conservador**: se aplica el swap actual (con los tipos del dólar a ~4 %) a toda la historia, y entre 2010 y 2021 los tipos estaban cerca de cero y el swap habría sido mucho menor.
+- Con el lote mínimo de 0,01 (1 oz), el riesgo de una operación de oro hoy es de unos 185 $, así que hacen falta cuentas grandes (≈18.500 $ para arriesgar el 1 %).
+
 ## Próximos pasos propuestos
 1. Costes reales del bróker de MT4 (spread y swap de XAUUSD) para recalcular.
 2. Pasar A y B a **Pine Script** para comprobarlas en TradingView con tu XAUUSD y crear las alertas push. El COT se incluye como contexto informativo.
