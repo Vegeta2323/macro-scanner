@@ -234,7 +234,7 @@ Se sustituyó el supuesto anterior (−6 % anual al comprar, −2 % al vender) p
 | Oro + dólar, las 6 al 2 % | 23,7 % → **21,5 %** | −29,3 % → **−33,3 %** | 1 → 3 | 14 % → 21 % |
 | Oro + dólar, las 6 al 1,5 % | 17,7 % → **16,1 %** | −22,6 % → **−25,9 %** | 1 → 3 | 2 % → 4 % |
 
-- El swap solo afecta a las compras largas del oro. J y U siguen con swaps supuestos hasta tener los de EURUSD y USDJPY.
+- Se aplicaron también los swaps reales de **EURUSD** (contrato 100.000, lote mínimo 0,01; largo −10,84 puntos ≈ −3,6 % anual, corto +0,254) y de **USDJPY** (largo +3,424 puntos ≈ +0,8 % anual a favor, corto −30,428 ≈ −7,0 %). Con ellos, J pasa a +0,68 R por operación (1,33 R al año) y U a +0,50 R (0,85 R al año). Cartera de las 6 al 2 %: 21,6 % anual, caída −33,3 %, 3 años negativos de 20.
 - Es un cálculo **conservador**: se aplica el swap actual (con los tipos del dólar a ~4 %) a toda la historia, y entre 2010 y 2021 los tipos estaban cerca de cero y el swap habría sido mucho menor.
 - Con el lote mínimo de 0,01 (1 oz), el riesgo de una operación de oro hoy es de unos 185 $, así que hacen falta cuentas grandes (≈18.500 $ para arriesgar el 1 %).
 
