@@ -78,10 +78,41 @@ R medio por operación (mediana de las variantes de stop y plazo):
 - **Decisión propuesta:** **no** añadir el COT como filtro obligatorio, porque reduce mucho las señales sin una mejora robusta. Se mostrará en cada alerta como **contexto** ("posicionamiento: bajo, medio o alto").
 - **Hoy:** la posición neta de Managed Money es el 25,2 % del interés abierto (17-11-2026), cerca de su media histórica (22 %). Está en el percentil 25 de 3 años solo porque 2024-2025 tuvo posicionamientos muy altos. **No hay capitulación de los especuladores** pese a la caída del 31 %.
 
+## Resultado 5: estrategias con objetivo mínimo 1:3 (añadido el 30-11-2026)
+El usuario pide más beneficio y una relación riesgo:beneficio de 1:3 como mínimo. Al motor se le añadieron objetivos de 3R, 4R y 5R (R = distancia al stop) y caídas medidas desde máximos de 20, 60 y 252 sesiones. Rejilla de 2.835 variantes (`grid_r3.py` → `resultados/grid_r3.csv`). 714 variantes fueron positivas tanto dentro como fuera de muestra.
+
+**Corrección del motor:** ahora el lote se calcula con el precio de la alerta (el cierre de la señal), como lo haría el usuario, y no con la apertura del día siguiente. Antes, un hueco de apertura cerca del stop inflaba artificialmente el R con stops ajustados. Las cifras de A, B y C bajan un poco: A pasa de +0,42 a +0,36 R y B de +0,28 a +0,25 R.
+
+**La familia más robusta es RSI(2) < 10:** su R por año es positivo con **todos** los filtros, stops, objetivos y plazos probados. Las caídas de un solo tramo del 7,5-10 % siguen siendo negativas.
+
+| Estrategia (`cartera_r.py`) | Operaciones al año | Acierto | Llega al objetivo | Toca el stop | R medio | R al año | Máx. caída de la cuenta (1 %) | Racha de pérdidas | 2011-15 | 2026 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **D · RSI(2) < 10 + rendimiento real sin subir en 20 sesiones** (stop 1,5 ATR, objetivo 4R, máx. 30 sesiones) | 5,7 | 47 % | 26 % | 49 % | **+0,67** (dentro de muestra 0,69, fuera 0,64) | **3,9** | −8 % | 5 | +0,8 R | −3,3 R |
+| D2 · como D + tendencia | 4,0 | 49 % | 27 % | 48 % | +0,78 | 3,1 | −8 % | 6 | −5,3 R | −1,4 R |
+| **E · Caída del 5 % (máx. 252) + tendencia** (stop 2 ATR, objetivo 5R, máx. 120 sesiones) | 1,9 | 38 % | 33 % | 59 % | +0,81 | 1,5 | −12 % | 9 | −3,4 R | −1,3 R |
+| F · Caída del 3 % (máx. 60) + tendencia (stop 2 ATR, 4R, 60 sesiones) | 2,9 | 38 % | 23 % | 58 % | +0,33 | 1,0 | −13 % | 5 | −4,1 R | −2,4 R |
+
+**Cartera (cada estrategia con su riesgo por operación; pueden coincidir posiciones abiertas):**
+
+| Cartera | Riesgo por operación | Rentabilidad anual media | Máx. caída | Mejor año | Peor año | Años negativos |
+|---|---|---|---|---|---|---|
+| D + E | 1 % | **4,5 %** | −11,2 % | +17,7 % | −5,0 % | 6 de 20 |
+| D + E | 2 % | **8,3 %** | −17,5 % | +36,2 % | −8,6 % | 6 de 20 |
+| D + E + F | 1 % | 4,9 % | −14,7 % | +19,8 % | −6,2 % | 6 de 20 |
+| D + E + F | 2 % | 8,7 % | −21,4 % | +38,8 % | −9,9 % | 7 de 20 |
+| Antes: A + B | 1 % | 1,5 % | −5,2 % | +7,6 % | −1,3 % | 4 de 20 |
+
+**Lectura:**
+- **"1:3 como mínimo" se refiere al objetivo, no al resultado de cada operación.** En D solo el 26 % de las operaciones llega al objetivo de 4R, el 49 % toca el stop (−1R) y el resto sale por tiempo con resultados intermedios. La ventaja viene de que las ganadoras grandes compensan muchas pérdidas pequeñas. Hay que aguantar **rachas de 5-9 pérdidas seguidas**.
+- El beneficio se triplica frente a A + B, pero la caída máxima de la cuenta pasa de −5 % a −11 % (con 1 % de riesgo).
+- **D en 2026 va en −3,3 R**: en este mercado bajista la estrategia pierde. Gran parte del beneficio histórico se concentra en los años alcistas del oro (2006-2011, 2019-2020 y 2025).
+- **Estado al 30-11-2026:** RSI(2) = 80 y el rendimiento real a 10 años subió +0,10 en 20 sesiones. No hay señal de D ni de E.
+- Scripts de TradingView actualizados con D y E (`tradingview/`).
+
 ## Próximos pasos propuestos
 1. Costes reales del bróker de MT4 (spread y swap de XAUUSD) para recalcular.
 2. Pasar A y B a **Pine Script** para comprobarlas en TradingView con tu XAUUSD y crear las alertas push. El COT se incluye como contexto informativo.
 3. Añadir la sección del oro al tablero web y a las alertas diarias del escáner.
 
 ## Archivos
-`motor.py` (motor), `grid_swing.py`, `grid_cot.py`, `candidatos.py`, `intradia.py`; resultados en `resultados/` (`candidatos.csv`, `operaciones_*.csv`, `curvas_capital.csv`, `grid_swing.csv`, `grid_intradia.csv`).
+`motor.py` (motor), `grid_swing.py`, `grid_cot.py`, `grid_r3.py`, `cartera_r.py`, `candidatos.py`, `intradia.py`; resultados en `resultados/` (`candidatos.csv`, `operaciones_*.csv`, `curvas_capital.csv`, `grid_swing.csv`, `grid_intradia.csv`).

@@ -36,6 +36,10 @@ def cargar(path="data/GC_F.csv", macro="data/macro_fred.csv", desde="2005-01-01"
     d["SMA5"] = d.Close.rolling(5).mean()
     d["MAX252"] = d.Close.rolling(252, min_periods=120).max()
     d["DD"] = d.Close / d.MAX252 - 1
+    for lb in (20, 60):                                                # caídas desde máximos más cortos
+        d[f"MAX{lb}"] = d.Close.rolling(lb).max()
+        d[f"DD{lb}"] = d.Close / d[f"MAX{lb}"] - 1
+    d["MAX252_"] = d.MAX252; d["DD252"] = d.DD
     delta = d.Close.diff()
     up, dn = delta.clip(lower=0), -delta.clip(upper=0)
     rs = up.ewm(alpha=1 / 2, adjust=False).mean() / dn.ewm(alpha=1 / 2, adjust=False).mean()
@@ -48,6 +52,7 @@ def cargar(path="data/GC_F.csv", macro="data/macro_fred.csv", desde="2005-01-01"
     # Filtros
     d["F_TEND"] = d.SMA200 > d.SMA200.shift(20)                       # media de 200 creciente
     d["F_MACRO"] = (d.RY_CH20 <= 0) & (d.USD_CH20 <= 0)               # rend. real y dólar no suben
+    d["F_SOBRE200"] = d.Close > d.SMA200                              # precio sobre la media de 200
     d["F_RY"] = d.RY_CH20 <= 0                                        # solo rendimiento real
     # COT (CFTC, Disaggregated, oro COMEX 088691): posición neta de Managed Money / interés abierto.
     # El informe es del martes y se publica el viernes: se usa desde el lunes siguiente (+6 días).
@@ -72,16 +77,18 @@ class Params:
     entrada: str = "umbral"        # umbral | escalera | rsi2 | z | cot (umbral = percentil)
     umbral: float = 0.10           # caída desde el máximo de 252 días
     umbral2: float = 0.10          # segundo tramo de la escalera (el primero usa `umbral`)
+    lookback: int = 252            # máximo de referencia para la caída: 20 | 60 | 252 sesiones
     filtro: str = "ninguno"        # ninguno | tend | macro | ry | cotbajo | cotnoalto, combinables con "+"
     stop_atr: float = 3.0
-    objetivo: str = "50"           # 50 | 100 | sma5 | ninguno  (recuperar % de la caída hasta el máximo)
+    objetivo: str = "50"           # 50 | 100 | sma5 | ninguno | R3, R4… (k veces el riesgo hasta el stop)
     max_dias: int = 30             # salida por tiempo (sesiones)
 
 
 def senales(d: pd.DataFrame, p: Params) -> pd.Series:
     """Serie booleana: True el día cuyo CIERRE genera la alerta de compra."""
     if p.entrada in ("umbral", "escalera"):
-        s = (d.DD <= -p.umbral) & (d.DD.shift() > -p.umbral)          # cruce del umbral
+        dd = d[f"DD{p.lookback}"]
+        s = (dd <= -p.umbral) & (dd.shift() > -p.umbral)              # cruce del umbral
     elif p.entrada == "rsi2":
         s = d.RSI2 < 10
     elif p.entrada == "z":
@@ -100,9 +107,10 @@ def backtest(d: pd.DataFrame, p: Params, capital0=100_000.0, desde="2006-01-01",
     d = d[(d.index >= desde) & ((d.index <= hasta) if hasta else True)]
     sig = senales(d, p)
     if p.entrada == "escalera":
-        sig2 = (d.DD <= -p.umbral2) & (d.DD.shift() > -p.umbral2)
+        dd = d[f"DD{p.lookback}"]
+        sig2 = (dd <= -p.umbral2) & (dd.shift() > -p.umbral2)
     idx = d.index
-    O, H, L, C, A, MX = (d[c].values for c in ["Open", "High", "Low", "Close", "ATR", "MAX252"])
+    O, H, L, C, A, MX = (d[c].values for c in ["Open", "High", "Low", "Close", "ATR", f"MAX{p.lookback}"])
     sma5 = d.SMA5.values
     cap = capital0
     eq = np.full(len(d), np.nan)
@@ -115,8 +123,9 @@ def backtest(d: pd.DataFrame, p: Params, capital0=100_000.0, desde="2006-01-01",
             px = O[i]
             stop = pend["stop"]
             if px > stop:
-                oz = min(cap * pend["riesgo"] / (px - stop), cap * APALANC_MAX / px)
-                tramo = dict(fecha=idx[i], px=px, oz=oz)
+                # El lote se calcula con el precio de la ALERTA (cierre de la señal), como haría el usuario
+                oz = min(cap * pend["riesgo"] / (pend["ref"] - stop), cap * APALANC_MAX / px)
+                tramo = dict(fecha=idx[i], px=px, oz=oz, riesgo_usd=oz * (pend["ref"] - stop))
                 if pos is None:
                     pos = dict(tramos=[tramo], stop=stop, obj=pend["obj"], entrada_i=i, ref_max=pend["ref_max"])
                 else:
@@ -145,7 +154,7 @@ def backtest(d: pd.DataFrame, p: Params, capital0=100_000.0, desde="2006-01-01",
                     noches = (idx[i] - t["fecha"]).days
                     pnl += t["oz"] * (salida - t["px"] - SPREAD) - t["oz"] * t["px"] * SWAP_ANUAL * noches / 365
                 px_medio = sum(t["oz"] * t["px"] for t in pos["tramos"]) / oz_tot
-                riesgo_usd = sum(t["oz"] * (t["px"] - pos["stop"]) for t in pos["tramos"])
+                riesgo_usd = sum(t["riesgo_usd"] for t in pos["tramos"])   # riesgo planificado en la alerta
                 trades.append(dict(entrada=pos["tramos"][0]["fecha"], salida=idx[i], tramos=len(pos["tramos"]),
                                    px_entrada=px_medio, px_salida=salida, motivo=motivo,
                                    sesiones=i - pos["entrada_i"], pnl=pnl, ret_cap=pnl / cap,
@@ -159,11 +168,12 @@ def backtest(d: pd.DataFrame, p: Params, capital0=100_000.0, desde="2006-01-01",
         if p.entrada == "escalera":
             if pos is None and sig.iloc[i]:
                 stop = MX[i] * (1 - p.umbral2) - p.stop_atr * A[i]   # stop bajo el nivel del 2º tramo
-                pend = dict(stop=stop, riesgo=RIESGO / 2, obj=_obj(p, C[i], MX[i]), ref_max=MX[i])
+                pend = dict(stop=stop, riesgo=RIESGO / 2, obj=_obj(p, C[i], MX[i], stop), ref_max=MX[i], ref=C[i])
             elif pos is not None and len(pos["tramos"]) == 1 and sig2.iloc[i] and C[i] > pos["stop"]:
-                pend = dict(stop=pos["stop"], riesgo=RIESGO / 2, obj=None, ref_max=pos["ref_max"])
+                pend = dict(stop=pos["stop"], riesgo=RIESGO / 2, obj=None, ref_max=pos["ref_max"], ref=C[i])
         elif pos is None and sig.iloc[i]:
-            pend = dict(stop=C[i] - p.stop_atr * A[i], riesgo=RIESGO, obj=_obj(p, C[i], MX[i]), ref_max=MX[i])
+            stop = C[i] - p.stop_atr * A[i]
+            pend = dict(stop=stop, riesgo=RIESGO, obj=_obj(p, C[i], MX[i], stop), ref_max=MX[i], ref=C[i])
         # valoración a cierre
         if pos is not None:
             eq[i] = cap + sum(t["oz"] * (C[i] - t["px"]) for t in pos["tramos"])
@@ -173,7 +183,9 @@ def backtest(d: pd.DataFrame, p: Params, capital0=100_000.0, desde="2006-01-01",
     return pd.DataFrame(trades), eqs
 
 
-def _obj(p, c, mx):
+def _obj(p, c, mx, stop=None):
+    if p.objetivo.startswith("R"):                                     # relación riesgo:beneficio 1:k
+        return c + float(p.objetivo[1:]) * (c - stop)
     if p.objetivo in ("50", "100"):
         return c + (mx - c) * int(p.objetivo) / 100
     return None

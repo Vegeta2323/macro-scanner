@@ -1,137 +1,136 @@
 //@version=6
 // ============================================================================
-//  Oro · Alertas A y B (compra tras caídas) — INDICADOR
+//  Oro · Alertas D y E (objetivo 1:4 y 1:5) — INDICADOR
 //  Proyecto macro-scanner (oro/). Solo información y señales; tú decides y ejecutas.
 //  Uso: gráfico OANDA:XAUUSD en velas DIARIAS (1D).
 //  Crear UNA alerta: Condición = este indicador → "Cualquier llamada a la función alert()".
-//  El indicador simula la posición de cada estrategia (como el backtest) para avisar
-//  también de las SALIDAS (stop, tiempo, cierre sobre la media de 5).
+//  D: RSI(2) < 10 + rendimiento real 10a sin subir en 20 sesiones. Stop 1,5 ATR, objetivo 4R, máx. 30 sesiones.
+//  E: cierre cruza −5 % bajo el máximo de 252 + media de 200 subiendo. Stop 2 ATR, objetivo 5R, máx. 120 sesiones.
+//  El indicador simula cada posición (como el backtest) para avisar también de las SALIDAS.
 // ============================================================================
-indicator("Oro · Alertas A/B", overlay = true)
+indicator("Oro · Alertas D/E", overlay = true)
 
 cuenta   = input.float(10000, "Tamaño de la cuenta (USD)", minval = 100)
 riesgo   = input.float(1.0, "Riesgo por operación (%)", minval = 0.1, step = 0.25) / 100
-ozLote   = input.float(100, "Onzas por lote en MT4 (mira la Especificación del símbolo)", minval = 1)
-umbral   = input.float(5.0, "A · Caída desde el máximo de 252 sesiones (%)", step = 0.5) / 100
-kA       = input.float(3.0, "A · Stop (ATR)", step = 0.5)
-diasA    = input.int(30, "A · Salida por tiempo (sesiones)")
-kB       = input.float(2.0, "B · Stop (ATR)", step = 0.5)
-diasB    = input.int(5, "B · Máximo de sesiones")
-usarMacro = input.bool(true, "B · Usar filtro macro (FRED)")
+ozLote   = input.float(100, "Onzas por lote en MT4 (Especificación del símbolo)", minval = 1)
 verTabla = input.bool(true, "Mostrar tabla de estado")
 
 // --- Indicadores (iguales que oro/motor.py) ---
 atr    = ta.sma(ta.tr(true), 14)
 sma200 = ta.sma(close, 200)
-sma5   = ta.sma(close, 5)
 max252 = ta.highest(close, 252)
 dd     = close / max252 - 1
 rsi2   = ta.rsi(close, 2)
 tend   = sma200 > sma200[20]
 ry     = request.security("FRED:DFII10", "D", close, ignore_invalid_symbol = true)
-usd    = request.security("FRED:DTWEXBGS", "D", close, ignore_invalid_symbol = true)
 ryCh   = ry[1] - ry[21]
-usdCh  = usd[1] / usd[21] - 1
-macroDisp = not na(ryCh) and not na(usdCh)
-macroOK   = not usarMacro or (macroDisp and ryCh <= 0 and usdCh <= 0)
+ryDisp = not na(ryCh)
+ryOK   = ryDisp and ryCh <= 0
 
-sigA = dd <= -umbral and dd[1] > -umbral and tend and bar_index >= 252
-sigB = rsi2 < 10 and tend and macroOK and bar_index >= 252
+sigD = rsi2 < 10 and ryOK and bar_index >= 252
+sigE = dd <= -0.05 and dd[1] > -0.05 and tend and bar_index >= 252
 
 f(x) => str.tostring(x, "#,##0.00")
 tamano(stopPx) =>
     oz = math.min(cuenta * riesgo / (close - stopPx), cuenta * 10 / close)
     str.tostring(oz, "#,##0.0") + " oz = " + str.tostring(oz / ozLote, "0.00") + " lotes"
 
-// --- Simulación de la posición A ---
-var bool  enA = false
-var bool  pendA = false
-var float stA = na
-var int   barA = na
-if pendA
-    pendA := false
-    if open > stA
-        enA := true
-        barA := bar_index
-salA = ""
-if enA
-    if low <= stA
-        salA := "stop alcanzado (" + f(stA) + ")"
-    else if bar_index - barA >= diasA
-        salA := "salida por tiempo (" + str.tostring(diasA) + " sesiones): cerrar"
-    if salA != ""
-        enA := false
-nuevaA = false
-if not enA and not pendA and sigA
-    pendA := true
-    stA := close - kA * atr
-    nuevaA := true
+// --- Simulación de la posición D ---
+var bool  enD = false
+var bool  pendD = false
+var float stD = na
+var float obD = na
+var int   barD = na
+if pendD
+    pendD := false
+    if open > stD
+        enD := true
+        barD := bar_index
+salD = ""
+if enD
+    if low <= stD
+        salD := "stop alcanzado (" + f(stD) + ")"
+    else if high >= obD
+        salD := "OBJETIVO 1:4 alcanzado (" + f(obD) + ")"
+    else if bar_index - barD >= 30
+        salD := "salida por tiempo (30 sesiones): cerrar"
+    if salD != ""
+        enD := false
+nuevaD = false
+if not enD and not pendD and sigD
+    pendD := true
+    stD := close - 1.5 * atr
+    obD := close + 4 * (close - stD)
+    nuevaD := true
 
-// --- Simulación de la posición B ---
-var bool  enB = false
-var bool  pendB = false
-var float stB = na
-var int   barB = na
-if pendB
-    pendB := false
-    if open > stB
-        enB := true
-        barB := bar_index
-salB = ""
-if enB
-    if low <= stB
-        salB := "stop alcanzado (" + f(stB) + ")"
-    else if close > sma5
-        salB := "cierre sobre la media de 5: cerrar"
-    else if bar_index - barB >= diasB
-        salB := "salida por tiempo (" + str.tostring(diasB) + " sesiones): cerrar"
-    if salB != ""
-        enB := false
-nuevaB = false
-if not enB and not pendB and sigB
-    pendB := true
-    stB := close - kB * atr
-    nuevaB := true
+// --- Simulación de la posición E ---
+var bool  enE = false
+var bool  pendE = false
+var float stE = na
+var float obE = na
+var int   barE = na
+if pendE
+    pendE := false
+    if open > stE
+        enE := true
+        barE := bar_index
+salE = ""
+if enE
+    if low <= stE
+        salE := "stop alcanzado (" + f(stE) + ")"
+    else if high >= obE
+        salE := "OBJETIVO 1:5 alcanzado (" + f(obE) + ")"
+    else if bar_index - barE >= 120
+        salE := "salida por tiempo (120 sesiones): cerrar"
+    if salE != ""
+        enE := false
+nuevaE = false
+if not enE and not pendE and sigE
+    pendE := true
+    stE := close - 2 * atr
+    obE := close + 5 * (close - stE)
+    nuevaE := true
 
 // --- Alertas (una sola alerta en TradingView cubre todo) ---
 ctx = " | Caída vs máx. 252: " + str.tostring(dd * 100, "0.0") + " % | RSI(2): " + str.tostring(rsi2, "0") +
-     " | Tendencia: " + (tend ? "sí" : "no") + " | Macro: " + (macroDisp ? (macroOK ? "favorable" : "desfavorable") : "sin datos")
-if nuevaA
-    alert("ORO · SEÑAL A (caída 5 % + tendencia). Cierre " + f(close) + ". Entrada: apertura siguiente. Stop: " + f(stA) +
-         " (3 ATR). Salida por tiempo: " + str.tostring(diasA) + " sesiones. Tamaño (riesgo " + str.tostring(riesgo * 100) + " %): " +
-         tamano(stA) + ctx + ". Información, no recomendación.", alert.freq_once_per_bar_close)
-if nuevaB
-    alert("ORO · SEÑAL B (RSI(2) + tendencia + macro). Cierre " + f(close) + ". Entrada: apertura siguiente. Stop: " + f(stB) +
-         " (2 ATR). Salida: cierre sobre la media de 5 o " + str.tostring(diasB) + " sesiones. Tamaño: " + tamano(stB) + ctx +
+     " | Tendencia: " + (tend ? "sí" : "no") + " | Rend. real 20 ses.: " + (ryDisp ? str.tostring(ryCh, "+0.00;-0.00") : "sin datos")
+if nuevaD
+    alert("ORO · SEÑAL D (RSI(2) + rend. real, 1:4). Cierre " + f(close) + ". Entrada: apertura siguiente. Stop: " + f(stD) +
+         " | Objetivo: " + f(obD) + " | Máx. 30 sesiones. Tamaño (riesgo " + str.tostring(riesgo * 100) + " %): " + tamano(stD) + ctx +
          ". Información, no recomendación.", alert.freq_once_per_bar_close)
-if salA != ""
-    alert("ORO · SALIDA A: " + salA + ". Cierre " + f(close) + ".", alert.freq_once_per_bar_close)
-if salB != ""
-    alert("ORO · SALIDA B: " + salB + ". Cierre " + f(close) + ".", alert.freq_once_per_bar_close)
+if nuevaE
+    alert("ORO · SEÑAL E (caída 5 % + tendencia, 1:5). Cierre " + f(close) + ". Entrada: apertura siguiente. Stop: " + f(stE) +
+         " | Objetivo: " + f(obE) + " | Máx. 120 sesiones. Tamaño: " + tamano(stE) + ctx +
+         ". Información, no recomendación.", alert.freq_once_per_bar_close)
+if salD != ""
+    alert("ORO · SALIDA D: " + salD + ". Cierre " + f(close) + ".", alert.freq_once_per_bar_close)
+if salE != ""
+    alert("ORO · SALIDA E: " + salE + ". Cierre " + f(close) + ".", alert.freq_once_per_bar_close)
 
 // --- Gráfico ---
 plot(sma200, "Media 200", color.new(color.gray, 0), 1)
-plot(max252 * (1 - umbral), "Nivel −5 % del máximo de 252", color.new(color.orange, 0), 1, plot.style_stepline)
-plot(enA ? stA : na, "Stop A", color.new(color.red, 0), 2, plot.style_linebr)
-plot(enB ? stB : na, "Stop B", color.new(color.purple, 0), 2, plot.style_linebr)
-bgcolor(tend ? na : color.new(color.red, 92), title = "Tendencia bajista (sin señales)")
-plotshape(nuevaA, "Señal A", shape.triangleup, location.belowbar, color.new(color.green, 0), text = "A", size = size.small)
-plotshape(nuevaB, "Señal B", shape.triangleup, location.belowbar, color.new(color.teal, 0), text = "B", size = size.small)
+plot(enD ? stD : na, "Stop D", color.new(color.red, 0), 2, plot.style_linebr)
+plot(enD ? obD : na, "Objetivo D", color.new(color.green, 0), 2, plot.style_linebr)
+plot(enE ? stE : na, "Stop E", color.new(color.maroon, 0), 2, plot.style_linebr)
+plot(enE ? obE : na, "Objetivo E", color.new(color.teal, 0), 2, plot.style_linebr)
+bgcolor(tend ? na : color.new(color.red, 92), title = "Tendencia bajista")
+plotshape(nuevaD, "Señal D", shape.triangleup, location.belowbar, color.new(color.green, 0), text = "D", size = size.small)
+plotshape(nuevaE, "Señal E", shape.triangleup, location.belowbar, color.new(color.teal, 0), text = "E", size = size.small)
 
 // --- Tabla de estado ---
 var table t = table.new(position.top_right, 2, 7, bgcolor = color.new(color.black, 15), border_width = 1)
 if verTabla and barstate.islast
     table.cell(t, 0, 0, "Oro · estado", text_color = color.white)
     table.cell(t, 1, 0, str.format_time(time, "dd-MM-yyyy"), text_color = color.white)
-    table.cell(t, 0, 1, "Caída vs máx. 252", text_color = color.white)
-    table.cell(t, 1, 1, str.tostring(dd * 100, "0.0") + " %", text_color = dd <= -umbral ? color.orange : color.white)
-    table.cell(t, 0, 2, "Tendencia (media 200 ↑)", text_color = color.white)
-    table.cell(t, 1, 2, tend ? "SÍ" : "NO", text_color = tend ? color.lime : color.red)
-    table.cell(t, 0, 3, "Macro (rend. real y dólar)", text_color = color.white)
-    table.cell(t, 1, 3, macroDisp ? (macroOK ? "FAVORABLE" : "DESFAVORABLE") : "sin datos FRED", text_color = macroOK ? color.lime : color.red)
-    table.cell(t, 0, 4, "RSI(2)", text_color = color.white)
-    table.cell(t, 1, 4, str.tostring(rsi2, "0"), text_color = rsi2 < 10 ? color.orange : color.white)
-    table.cell(t, 0, 5, "Posición A", text_color = color.white)
-    table.cell(t, 1, 5, enA ? "abierta, stop " + f(stA) : pendA ? "entrar en apertura" : "fuera", text_color = color.white)
-    table.cell(t, 0, 6, "Posición B", text_color = color.white)
-    table.cell(t, 1, 6, enB ? "abierta, stop " + f(stB) : pendB ? "entrar en apertura" : "fuera", text_color = color.white)
+    table.cell(t, 0, 1, "RSI(2) (D: < 10)", text_color = color.white)
+    table.cell(t, 1, 1, str.tostring(rsi2, "0"), text_color = rsi2 < 10 ? color.orange : color.white)
+    table.cell(t, 0, 2, "Rend. real 20 ses. (D: ≤ 0)", text_color = color.white)
+    table.cell(t, 1, 2, ryDisp ? str.tostring(ryCh, "+0.00;-0.00") : "sin datos FRED", text_color = ryOK ? color.lime : color.red)
+    table.cell(t, 0, 3, "Caída vs máx. 252 (E: −5 %)", text_color = color.white)
+    table.cell(t, 1, 3, str.tostring(dd * 100, "0.0") + " %", text_color = color.white)
+    table.cell(t, 0, 4, "Tendencia (E: media 200 ↑)", text_color = color.white)
+    table.cell(t, 1, 4, tend ? "SÍ" : "NO", text_color = tend ? color.lime : color.red)
+    table.cell(t, 0, 5, "Posición D", text_color = color.white)
+    table.cell(t, 1, 5, enD ? "abierta · stop " + f(stD) + " · obj. " + f(obD) : pendD ? "entrar en apertura" : "fuera", text_color = color.white)
+    table.cell(t, 0, 6, "Posición E", text_color = color.white)
+    table.cell(t, 1, 6, enE ? "abierta · stop " + f(stE) + " · obj. " + f(obE) : pendE ? "entrar en apertura" : "fuera", text_color = color.white)
