@@ -23,6 +23,12 @@
    - "Rend. real 20 ses." debe mostrar un número. Si dice "SIN DATOS", revisa el paso 4 y la pestaña **Expertos** (abajo).
 8. Abre en **Observación del mercado** XAUUSD, EURUSD y USDJPY y descarga el historial diario (Herramientas → Centro de historial, F2, selecciona el símbolo, D1, **Descargar**). El robot necesita unas 320 velas diarias de cada uno.
 
+### Si el panel dice "SIN DATOS" (error 5203 al descargar de FRED)
+El robot reintenta 3 veces con 30 s de espera y, si falla, lee el archivo `DFII10.csv` de la carpeta `Common\Files` (`%APPDATA%\MetaQuotes\Terminal\Common\Files`). Para generarlo y mantenerlo al día en el servidor Windows:
+1. Copia `actualizar_ry.ps1` a `C:\scripts\` y ejecútalo con PowerShell: `powershell -ExecutionPolicy Bypass -File C:\scripts\actualizar_ry.ps1`. Debe decir `OK`.
+2. Prográmalo todos los días con el Programador de tareas, por ejemplo: `schtasks /create /tn "ActualizarRY" /tr "powershell -ExecutionPolicy Bypass -File C:\scripts\actualizar_ry.ps1" /sc daily /st 16:00`. El robot lo lee cada vez que abre una vela diaria (cada 12 h como máximo).
+3. Si el archivo tiene más de 7 días de retraso, D y S dejan de operar (protección).
+
 ## 2. Qué hace cada día
 - Al abrir la vela diaria, calcula las señales con la vela cerrada. Si hay señal, abre la orden de mercado con **stop y objetivo** y el lote para el riesgo elegido.
 - No abre nada si la vela diaria ya lleva más de `VentanaHoras` (6 h), por ejemplo tras reiniciar el MT4.

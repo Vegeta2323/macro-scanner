@@ -198,30 +198,49 @@ string FechaFred(datetime t)
    return d;
   }
 
+bool LeerArchivoRy(string &txt)
+  {
+   int h = FileOpen(ArchivoRy, FILE_READ | FILE_TXT | FILE_ANSI | FILE_COMMON);
+   if(h == INVALID_HANDLE) return false;
+   txt = "";
+   while(!FileIsEnding(h)) txt += FileReadString(h) + "\n";
+   FileClose(h);
+   return StringLen(txt) > 100;
+  }
+
 bool CargarRy()
   {
    string txt = "";
-   if(IsTesting())
-     {
-      int h = FileOpen(ArchivoRy, FILE_READ | FILE_TXT | FILE_ANSI | FILE_COMMON);
-      if(h == INVALID_HANDLE) { Print("No encuentro ", ArchivoRy, " en Common\\Files: D y S no operaran en el probador."); return false; }
-      while(!FileIsEnding(h)) txt += FileReadString(h) + "\n";
-      FileClose(h);
-     }
-   else
+   bool ok = false;
+   if(!IsTesting())
      {
       char post[], res[];
       string rh;
       string url = UrlFred + "&cosd=" + FechaFred(TimeCurrent() - 700 * 86400);
-      ResetLastError();
-      int code = WebRequest("GET", url, "User-Agent: Mozilla/5.0\r\n", 10000, post, res, rh);
-      if(code == -1)
+      for(int i = 0; i < 3 && !ok; i++)
         {
-         Print("WebRequest a FRED fallo (error ", GetLastError(), "). Anade https://fred.stlouisfed.org en Herramientas > Opciones > Asesores Expertos > Permitir WebRequest. D y S NO operaran hasta que cargue.");
+         ResetLastError();
+         int code = WebRequest("GET", url, "User-Agent: Mozilla/5.0\r\n", 30000, post, res, rh);
+         if(code == 200) { txt = CharArrayToString(res, 0, WHOLE_ARRAY, CP_UTF8); ok = true; }
+         else
+           {
+            Print("WebRequest a FRED fallo (HTTP ", code, ", error ", GetLastError(), ") intento ", i + 1, "/3. Error 4060 = falta permitir la URL en Herramientas > Opciones > Asesores Expertos.");
+            Sleep(2000);
+           }
+        }
+     }
+   if(!ok)
+     {
+      if(LeerArchivoRy(txt))
+        {
+         ok = true;
+         Print("Usando el archivo ", ArchivoRy, " de Common\\Files (sin descarga). Si tiene mas de 7 dias de retraso, D y S no operaran.");
+        }
+      else
+        {
+         Print("No hay datos del rendimiento real (ni descarga ni archivo ", ArchivoRy, " en Common\\Files): D y S NO operaran.");
          return false;
         }
-      if(code != 200) { Print("FRED respondio HTTP ", code); return false; }
-      txt = CharArrayToString(res, 0, WHOLE_ARRAY, CP_UTF8);
      }
    string lines[];
    int n = StringSplit(txt, '\n', lines);
