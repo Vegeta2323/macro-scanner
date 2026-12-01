@@ -19,8 +19,9 @@ SWAP = {"EURUSD": {1: 0.0363, -1: -0.0009}, "USDJPY": {1: -0.0078, -1: 0.0696}} 
 COSTE_PIPS = 0.7
 
 
-def cargar(par: str, tf: str) -> pd.DataFrame:
-    d = pd.read_csv(f"data/fx_intra/{par}_{tf}.csv", index_col=0)
+def cargar(par: str, tf: str, fuente: str = "yahoo") -> pd.DataFrame:
+    ruta = f"data/fx_intra/{par}_{tf}.csv" if fuente == "yahoo" else f"data/fx_intra/{fuente}_{par}_{tf}.csv"
+    d = pd.read_csv(ruta, index_col=0)
     d.index = pd.to_datetime(d.index, utc=True)
     d = d[~d.index.duplicated()].sort_index()
     d = d[(d.High >= d.Low) & (d.Close > 0)]

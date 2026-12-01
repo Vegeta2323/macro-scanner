@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 .venv/
 data/cache/
+oro/data/mt4/
+oro/data/fx_intra/mt4_*
