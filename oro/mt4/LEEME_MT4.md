@@ -23,11 +23,15 @@
    - "Rend. real 20 ses." debe mostrar un número. Si dice "SIN DATOS", revisa el paso 4 y la pestaña **Expertos** (abajo).
 8. Abre en **Observación del mercado** XAUUSD, EURUSD y USDJPY y descarga el historial diario (Herramientas → Centro de historial, F2, selecciona el símbolo, D1, **Descargar**). El robot necesita unas 320 velas diarias de cada uno.
 
-### Si el panel dice "SIN DATOS" (error 5203 al descargar de FRED)
-El robot reintenta 3 veces con 30 s de espera y, si falla, lee el archivo `DFII10.csv` de la carpeta `Common\Files` (`%APPDATA%\MetaQuotes\Terminal\Common\Files`). Para generarlo y mantenerlo al día en el servidor Windows:
-1. Copia `actualizar_ry.ps1` a `C:\scripts\` y ejecútalo con PowerShell: `powershell -ExecutionPolicy Bypass -File C:\scripts\actualizar_ry.ps1`. Debe decir `OK`.
-2. Prográmalo todos los días con el Programador de tareas, por ejemplo: `schtasks /create /tn "ActualizarRY" /tr "powershell -ExecutionPolicy Bypass -File C:\scripts\actualizar_ry.ps1" /sc daily /st 16:00`. El robot lo lee cada vez que abre una vela diaria (cada 12 h como máximo).
-3. Si el archivo tiene más de 7 días de retraso, D y S dejan de operar (protección).
+### Rendimiento real (D y S) en el servidor de Clouding: archivo actualizado desde GitHub
+El servidor de Clouding **no llega a FRED** (WebRequest 5203 y PowerShell agotan el tiempo), pero sí a GitHub. Por eso:
+1. Un flujo de GitHub Actions (`.github/workflows/dfii10.yml`) descarga `DFII10` de FRED cada día laborable y actualiza `oro/mt4/DFII10.csv` en el repositorio (solo funciona cuando el flujo está en la rama `main`).
+2. En el servidor, una tarea programada ejecuta `actualizar_ry.ps1`, que descarga ese archivo de GitHub a `%APPDATA%\MetaQuotes\Terminal\Common\Files\DFII10.csv`.
+3. El robot lee ese archivo al arrancar y cada 12 horas (antes intenta 3 veces FRED, unos 80 s). Si el archivo tiene más de 7 días de retraso, D y S dejan de operar (protección).
+
+Comandos (PowerShell del servidor):
+- Instalar el script y probarlo: `New-Item -ItemType Directory -Force C:\scripts | Out-Null; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest "https://raw.githubusercontent.com/Vegeta2323/macro-scanner/ccr-57f62d56-wqq1bt/oro/mt4/actualizar_ry.ps1" -OutFile C:\scripts\actualizar_ry.ps1 -UseBasicParsing; powershell -ExecutionPolicy Bypass -File C:\scripts\actualizar_ry.ps1`
+- Programarlo cada día (se ejecuta aunque no haya sesión abierta): `schtasks /create /tn "ActualizarRY" /sc daily /st 12:00 /ru SYSTEM /rl HIGHEST /tr "powershell -ExecutionPolicy Bypass -File C:\scripts\actualizar_ry.ps1 -Dest C:\Users\Administrator\AppData\Roaming\MetaQuotes\Terminal\Common\Files"`
 
 ## 2. Qué hace cada día
 - Al abrir la vela diaria, calcula las señales con la vela cerrada. Si hay señal, abre la orden de mercado con **stop y objetivo** y el lote para el riesgo elegido.
