@@ -31,6 +31,8 @@ input double FrenoCaidaPct   = 10.0;    // Freno: no abrir nuevas si el equity c
 input bool   ReiniciarPico   = false;   // Poner el maximo de referencia = equity actual (luego volver a false)
 input bool   SoloAlertas     = false;   // true = solo avisa, no abre ordenes
 input bool   NotificarPush   = true;    // Notificacion push a la app de MT4
+input bool   LatidoDiario    = true;    // Un push al dia "sigo vivo" (a las 00:00 del servidor)
+input bool   AvisarAlIniciar = true;    // Un push cada vez que el robot arranca
 input bool   UsarLoteMinimo  = false;   // true = si el lote calculado es menor al minimo, usar el minimo
 input int    VentanaMin      = 20;      // Solo abrir si la vela horaria lleva menos de X minutos
 input int    Deslizamiento   = 30;      // Deslizamiento maximo (puntos)
@@ -107,6 +109,8 @@ int OnInit()
      }
    for(int k2 = 0; k2 < NE; k2++) g_tk[k2] = BuscarOrden(k2);
    Panel();
+   if(AvisarAlIniciar && !IsTesting())
+      Avisar("FXI iniciado. Cuenta " + IntegerToString(AccountNumber()) + ", riesgo " + DoubleToString(RiesgoPct, 2) + "%. Analiza cada hora, al abrir la vela H1.");
    Print("FXIntra_EA iniciado. Cuenta ", AccountNumber(), " | Riesgo ", DoubleToString(RiesgoPct, 2), "% | Freno ", DoubleToString(FrenoCaidaPct, 1),
          "% | SoloAlertas=", SoloAlertas, " | desfase servidor-UTC ahora = ", OffsetServidor(TimeCurrent()), " h");
    return INIT_SUCCEEDED;
@@ -148,6 +152,12 @@ void NuevaVela(datetime t0)
          Avisar("FXI SENAL " + g_id[k] + " " + (g_dir[k] == 1 ? "COMPRA " : "VENTA ") + s + ": " + why);
          if(!SoloAlertas) Abrir(k);
         }
+     }
+   if(LatidoDiario && !IsTesting() && TimeHour(t0) == 0)
+     {
+      int ab = 0;
+      for(int q = 0; q < NE; q++) if(BuscarOrden(q) >= 0) ab++;
+      Avisar("FXI OK " + TimeToString(t0, TIME_DATE) + ": " + IntegerToString(ab) + " posiciones abiertas" + (g_freno ? ", FRENO ACTIVADO" : "") + ", equity " + DoubleToString(AccountEquity(), 2));
      }
    Panel();
   }
@@ -326,7 +336,11 @@ void ActualizarPico()
 void Avisar(string m)
   {
    Print(m);
-   if(NotificarPush && !IsTesting()) SendNotification(StringSubstr(m, 0, 250));
+   if(NotificarPush && !IsTesting())
+     {
+      ResetLastError();
+      if(!SendNotification(StringSubstr(m, 0, 250))) Print("SendNotification FALLO, error ", GetLastError(), " (4250-4253: revisa Herramientas > Opciones > Notificaciones y el MetaQuotes ID)");
+     }
   }
 
 void Panel()

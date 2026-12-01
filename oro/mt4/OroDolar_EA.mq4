@@ -37,6 +37,8 @@ input bool   ReiniciarPico   = false;   // Poner el maximo de referencia = equit
 //--- Comportamiento
 input bool   SoloAlertas     = false;   // true = solo avisa (push), no abre ordenes
 input bool   NotificarPush   = true;    // Enviar notificacion push a la app de MT4
+input bool   LatidoDiario    = true;    // Un push al dia "sigo vivo" con el estado (aunque no haya senales)
+input bool   AvisarAlIniciar = true;    // Un push cada vez que el robot arranca
 input bool   OperarAlAdjuntar= false;   // false = no operar la vela diaria en curso al adjuntar el EA
 input bool   UsarLoteMinimo  = false;   // true = si el lote calculado es menor al minimo, usar el minimo (arriesga mas)
 input int    VentanaHoras    = 6;       // Solo abrir si la vela diaria tiene menos de X horas
@@ -108,6 +110,12 @@ int OnInit()
    Panel();
    Print("OroDolar_EA iniciado. Cuenta ", AccountNumber(), " | Riesgo ", DoubleToString(RiesgoPct, 2), "% | Freno ",
          DoubleToString(FrenoCaidaPct, 1), "% | SoloAlertas=", SoloAlertas);
+   if(AvisarAlIniciar && !IsTesting())
+     {
+      double ch0 = 0; bool ok0 = RyCambio(ch0);
+      Avisar("ORO-EA iniciado. Cuenta " + IntegerToString(AccountNumber()) + ", riesgo " + DoubleToString(RiesgoPct, 2) + "%, rend. real " + (ok0 ? DoubleToString(ch0, 2) : "SIN DATOS") +
+             ". Proximo analisis: apertura de la vela diaria.");
+     }
    return INIT_SUCCEEDED;
   }
 
@@ -132,6 +140,7 @@ void NuevaVela(datetime t0)
    ActualizarPico();
    RevisarCierres();
    bool ventana = (TimeCurrent() - t0 <= VentanaHoras * 3600) || IsTesting();
+   int nSen = 0;
    for(int k = 0; k < NE; k++)
      {
       if(!g_act[k]) continue;
@@ -148,9 +157,18 @@ void NuevaVela(datetime t0)
       string why = "";
       if(Senal(k, why))
         {
+         nSen++;
          Avisar("ORO-EA SENAL " + g_id[k] + " " + (g_dir[k] == 1 ? "COMPRA " : "VENTA ") + s + ": " + why);
          if(!SoloAlertas) Abrir(k);
         }
+     }
+   if(LatidoDiario && !IsTesting())
+     {
+      int ab = 0;
+      for(int q = 0; q < NE; q++) if(BuscarOrden(q) >= 0) ab++;
+      double ch = 0; bool ok = RyCambio(ch);
+      Avisar("ORO-EA OK vela " + TimeToString(t0, TIME_DATE) + ": " + IntegerToString(nSen) + " senales, " + IntegerToString(ab) + " posiciones abiertas, rend. real 20 ses. " +
+             (ok ? DoubleToString(ch, 2) : "SIN DATOS (D y S inactivas)") + (g_freno ? ", FRENO ACTIVADO" : "") + ", equity " + DoubleToString(AccountEquity(), 2));
      }
    Panel();
   }
@@ -448,7 +466,11 @@ void ActualizarPico()
 void Avisar(string m)
   {
    Print(m);
-   if(NotificarPush && !IsTesting()) SendNotification(StringSubstr(m, 0, 250));
+   if(NotificarPush && !IsTesting())
+     {
+      ResetLastError();
+      if(!SendNotification(StringSubstr(m, 0, 250))) Print("SendNotification FALLO, error ", GetLastError(), " (4250-4253: revisa Herramientas > Opciones > Notificaciones y el MetaQuotes ID)");
+     }
   }
 
 void Panel()
