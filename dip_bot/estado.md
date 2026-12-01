@@ -4,9 +4,9 @@
 
 | Dato | Valor |
 |---|---|
-| Última sesión | 2026-11-27 |
+| Última sesión | 2026-11-30 |
 | Inicio | 2026-11-27 |
-| Caída del S&P 500 desde su máximo (7,818.93) | -6.67% |
+| Caída del S&P 500 desde su máximo (7,818.93) | -6.06% |
 | Niveles | -10% usado, -20% pendiente, -30% pendiente |
 | Aportado | $0.00 |
 | Valor de la cartera | $0.00 |

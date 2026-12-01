@@ -19,12 +19,21 @@ dólares del plan de $100 al mes. El usuario decide y ejecuta la inversión en s
 órdenes y sigue llevando el libro simulado como referencia. El aporte mensual y el límite de 12 meses no generan
 aviso.
 
+## Modo sin estado
+La tarea diaria puede no tener permiso para subir cambios a GitHub. Por eso las alertas **no dependen del estado
+guardado**: cada ejecución reconstruye el libro desde `state_inicial.json` (el estado del 27-nov-2026) y reproduce
+todas las sesiones con la misma regla. Solo avisa de los cruces de nivel de la sesión de **hoy** (hora de Nueva York),
+así que un cruce avisa una sola vez y no se repite al día siguiente ni en un día sin sesión. `state.json`,
+`estado.md` y los CSV se vuelven a escribir completos en cada ejecución; guardarlos en GitHub es opcional.
+`python dip_bot/bot.py --hoy AAAA-MM-DD` fija la fecha de «hoy» para pruebas.
+
 ## Archivos
 | Archivo | Contenido |
 |---|---|
 | `bot.py` | Descarga datos (Yahoo), procesa sesiones nuevas, guarda estado y registros |
 | `engine.py` | Regla de un día (idéntica al backtest) |
-| `state.json` | Estado: efectivo, acciones, máximo, niveles usados, orden pendiente, cartera DCA de referencia |
+| `state_inicial.json` | Punto de partida fijo (27-nov-2026): máximo histórico y niveles ya usados en la caída en curso |
+| `state.json` | Estado reconstruido en la última ejecución: efectivo, acciones, máximo, niveles usados, orden pendiente, cartera DCA de referencia |
 | `estado.md` | Resumen legible tras cada ejecución |
 | `operaciones.csv`, `eventos.csv` | Historial de compras y de eventos (cruces de nivel, órdenes) |
 | `investigacion/` | Scripts del análisis de caídas, backtest y Monte Carlo, con sus resultados |

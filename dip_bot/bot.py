@@ -10,7 +10,8 @@ Por cada cruce de nivel imprime una línea `ALERTA ...`. La última línea es `R
 Simulación de la estrategia definida por el usuario; no es una recomendación de inversión.
 """
 import argparse, csv, json, sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 from pathlib import Path
 import pandas as pd
 import yfinance as yf
@@ -19,6 +20,8 @@ from engine import new_state, step
 HERE = Path(__file__).parent
 CFG = json.loads((HERE / "config.json").read_text())
 STATE, OPS, EVS, STATUS = HERE / "state.json", HERE / "operaciones.csv", HERE / "eventos.csv", HERE / "estado.md"
+BASE = HERE / "state_inicial.json"   # punto de partida fijo: el libro se reconstruye desde aquí en cada ejecución
+NY = ZoneInfo("America/New_York")
 
 
 def market(start: str, end: str | None = None) -> pd.DataFrame:
@@ -61,7 +64,7 @@ def build_alerts(ev, st):
         pend = [f"-{round(t * 100)}%" for (t, _), h in zip(CFG["niveles"], st["hit"]) if not h]
         msg = (f"El S&P 500 cruzó tu nivel {nombres} el {d}: está {n0['caida']:.2%} bajo su máximo "
                f"({n0['indice']:,.2f} frente a {n0['maximo']:,.2f}). Según tu regla corresponde invertir en SPY "
-               f"el {pct:.0%} de la reserva: ${monto:,.2f} de ${reserva:,.2f} (plan de ${CFG['aporte_mensual']:,.0f} al mes). "
+               f"el {pct:.1%} de la reserva: ${monto:,.2f} de ${reserva:,.2f} (plan de ${CFG['aporte_mensual']:,.0f} al mes). "
                + (f"Niveles pendientes: {', '.join(pend)}." if pend else "Ya no quedan niveles: los aportes siguientes van completos a SPY."))
         out.append(dict(fecha=d, niveles=[n["nivel"] for n in niveles], caida=n0["caida"], indice=n0["indice"],
                         maximo=n0["maximo"], monto=monto, porcentaje_reserva=round(pct, 4), reserva=reserva,
@@ -94,18 +97,31 @@ def init():
           f"niveles usados {hit}. Primer aporte: primer día hábil del mes siguiente.")
 
 
-def daily():
-    st = json.loads(STATE.read_text())
-    df = market((pd.Timestamp(st["last_date"]) - timedelta(days=10)).date().isoformat())
+def compute(st, df, hoy):
+    """Reproduce todas las sesiones posteriores al estado base. Las alertas incluyen solo los cruces de nivel de la
+    última sesión y solo si esa sesión es la de hoy (hora de Nueva York): así un cruce avisa una vez, sin depender
+    de que el estado se haya guardado en la ejecución anterior."""
     ev = run_days(st, df, after=st["last_date"])
+    ultima = df.index[-1].date().isoformat()
+    alertas = [a for a in build_alerts(ev, st) if a["fecha"] == ultima == hoy]
+    return ev, alertas
+
+
+def daily(hoy=None):
+    st = json.loads((BASE if BASE.exists() else STATE).read_text())
+    df = market((pd.Timestamp(st["last_date"]) - timedelta(days=10)).date().isoformat())
+    hoy = hoy or datetime.now(NY).date().isoformat()
+    ev, alertas = compute(st, df, hoy)
     spy = float(df["spy"].iat[-1])
-    with OPS.open("a", newline="") as fh:
+    with OPS.open("w", newline="") as fh:   # se reescriben completos: el libro se reconstruye en cada ejecución
         w = csv.writer(fh)
+        w.writerow(["fecha", "monto", "precio", "acciones", "motivo"])
         for e in ev:
             if e["tipo"] == "COMPRA":
                 w.writerow([e["fecha"], e["monto"], e["precio"], e["acciones"], e["motivo"]])
-    with EVS.open("a", newline="") as fh:
+    with EVS.open("w", newline="") as fh:
         w = csv.writer(fh)
+        w.writerow(["fecha", "tipo", "detalle"])
         for e in ev:
             w.writerow([e["fecha"], e["tipo"], json.dumps({k: v for k, v in e.items() if k not in ("fecha", "tipo")}, ensure_ascii=False)])
     STATE.write_text(json.dumps(st, indent=1, ensure_ascii=False))
@@ -121,8 +137,7 @@ def daily():
         f"| Acciones de SPY | {st['shares']:.6f} |\n| Reserva en efectivo | ${st['cash']:,.2f} |\n"
         f"| Orden pendiente para el próximo cierre | ${st['pending']:,.2f} |\n"
         f"| Cartera DCA de referencia | ${vd:,.2f} |\n| Diferencia contra DCA | {(v / vd - 1) if vd else 0:+.2%} |\n")
-    avisos = [e for e in ev if e["tipo"] in ("COMPRA", "NIVEL")]
-    alertas = build_alerts(ev, st)
+    avisos = [e for e in ev if e["tipo"] in ("COMPRA", "NIVEL") and e["fecha"] == st["last_date"]]
     print(f"Sesiones procesadas hasta {st['last_date']}. Eventos: {len(ev)}. Valor ${v:,.2f} | DCA ${vd:,.2f}")
     for al in alertas:
         print("ALERTA " + al["mensaje"])
@@ -144,10 +159,11 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--init", action="store_true")
     ap.add_argument("--replay", nargs=2, metavar=("INICIO", "FIN"))
+    ap.add_argument("--hoy", metavar="AAAA-MM-DD", help="fecha que se considera hoy (pruebas); por defecto, Nueva York")
     a = ap.parse_args()
     if a.replay:
         replay(*a.replay)
     elif a.init or not STATE.exists():
         init()
     else:
-        daily()
+        daily(a.hoy)
