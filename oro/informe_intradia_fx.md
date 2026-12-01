@@ -70,3 +70,42 @@ Los meses negativos son entre el 27 % y el 35 %.
 5. Hora: las entradas son de 07 a 16 UTC (de 02:00 a 11:00 en Bogotá) y el cierre a las 20:00 UTC (15:00 en Bogotá). En MT4 (UTC+2) son las 09:00-18:00 y el cierre a las 22:00. El robot lo haría solo.
 
 Archivos: `scalp.py` (motor), `grid_scalp.py`, `scalp_candidatos.py`, `scalp_mc_bloques.py`; resultados en `resultados/grid_scalp_1h.csv`, `montecarlo_scalp.csv`, `montecarlo_scalp_bloques.csv`, `operaciones_scalp_*.csv`.
+
+
+---
+## ACTUALIZACIÓN (1-12-2026): validación con 22 años de datos de MT4 — las conclusiones anteriores quedan corregidas
+Datos: velas de 1 hora de EURUSD y USDJPY exportadas desde el MT4 de LiteFinance (historial de MetaQuotes, 2005-2026), hora del servidor UTC+2/+3 convertida a UTC y validada frente a Yahoo (error de 3 bps en EURUSD y 0,4 bps en USDJPY). Periodos: A 2005-2012, B 2013-2018, C 2019-2026. Una variante solo cuenta como robusta si gana en los tres. Rejilla de 7.776 variantes (`grid_scalp2.py`, `analiza_scalp2.py`, `scalp_final.py`).
+
+**1. La estrategia EV (venta en corto de EURUSD en rebotes a la EMA20) queda descartada.** Con 2,8 años parecía la más robusta (100 % de variantes positivas); con 22 años rinde −0,03 R por operación y 0 de sus variantes ganan en los tres periodos. Su resultado venía del descenso del euro en 2024-2026. Se retira.
+**2. El scalping de 5 y 15 minutos no aguanta:** en 15 minutos (8 años) las candidatas dan entre −0,08 y +0,09 R por operación.
+**3. Lo que sobrevive es poco y modesto:** compras de USDJPY en rupturas de 1 hora (y la venta en corto de EURUSD en la ruptura de la apertura de Londres, que se debilita con los años: A +0,10, B +0,05, C +0,02).
+
+| 22 años, 1 hora, coste 0,7 pips | JO · compra USDJPY, ruptura de la apertura de Londres | JD · compra USDJPY, máx. 20 velas | JM · compra USDJPY, máx. 55 velas, 07-16 UTC | EO · venta EURUSD, ruptura de la apertura de Londres |
+|---|---|---|---|---|
+| Operaciones al año | 114 | 135 | 54 | 109 |
+| Acierto | 36 % | 34 % | 30 % | 37 % |
+| Llega al objetivo 4R | 9 % | 10 % | 16 % | 7 % |
+| R medio (A / B / C) | +0,07 / +0,13 / +0,08 | −0,02 / +0,10 / +0,13 | +0,01 / +0,14 / +0,19 | +0,10 / +0,05 / +0,02 |
+| R medio total | +0,105 | +0,095 | **+0,183** | +0,076 |
+| Con el doble de coste | +0,066 | +0,058 | +0,145 | +0,045 |
+| Años positivos | 15/22 | 14/22 | 16/22 | 14/22 |
+| Peor caída histórica (en R) | −55 | −52 | −53 | −48 |
+| Peor racha de pérdidas | 18 | 18 | 17 | 14 |
+| En 15 min (8 años) | +0,04 | −0,08 | +0,09 | −0,07 |
+| % de variantes vecinas positivas en A, B y C | 85 % | 44 % | 52 % | 78 % |
+
+**Monte Carlo (10.000 años simulados con meses reales de 22 años):**
+| Cartera | Riesgo | Ganancia anual (mediana) | Peor 5 % | Prob. de perder en un año | Peor caída (mediana / peor 5 %) |
+|---|---|---|---|---|---|
+| JO | 0,25 % | +2,8 % | −4,6 % | 27 % | −2,9 % / −6,6 % |
+| JO + JM + EO | 0,25 % | +7,3 % | −6,3 % | 20 % | −4,6 % / −10,6 % |
+| JO + JM + EO | 0,5 % | +14,4 % | −13,4 % | 21 % | −9,2 % / −20,7 % |
+| JO + JD + JM | 0,5 % | +15,4 % | −17,7 % | 25 % | −11,6 % / −25,2 % |
+
+**Lectura:**
+- La cifra anterior (15 % al año al 0,25 %, caída −3 %) **estaba sobrestimada**: salía de solo 2,8 años y de un régimen favorable (dólar fuerte, euro bajista).
+- Hay una ventaja pequeña y persistente en comprar rupturas del USDJPY (R medio +0,1 a +0,18 por operación), pero con un 30-37 % de acierto, rachas de 14-18 pérdidas, caídas históricas de unos 50 R y 45 % de meses negativos.
+- Con riesgo del 0,25 %, perder un año completo tiene un 20-27 % de probabilidad.
+- El objetivo 1:4 solo se alcanza el 7-16 % de las veces; la mayoría de las ganadoras se cierran por tiempo con +1 a +2 R.
+- En 2005-2012 (dólar débil frente al yen) la ventaja de JD y JM era nula: depende del régimen.
+- **No se recomienda añadir estas estrategias al robot con dinero real.** Si se quisiera, solo como experimento en demo con riesgo del 0,25 %.
