@@ -12,6 +12,7 @@
 
 input string Simbolos  = "EURUSD,USDJPY";   // Simbolos separados por comas
 input string Periodos  = "60,15";           // Periodos en minutos (60 = H1, 15 = M15)
+input datetime Desde   = D'2019.01.01';     // Exportar desde esta fecha (hora del servidor)
 input int    MaxBarras = 500000;            // Maximo de velas por archivo
 
 void OnStart()
@@ -32,7 +33,11 @@ void OnStart()
          int tf = (int)StringToInteger(pers[b]);
          int n = iBars(s, tf);
          if(n <= 1) { Print("Sin historial de ", s, " en ", tf, " min (abre su grafico y vuelve a ejecutar)"); continue; }
-         int lim = MathMin(n - 1, MaxBarras);
+         iTime(s, tf, 1); Sleep(300);            // fuerza a MT4 a construir esta temporalidad
+         n = iBars(s, tf);
+         int lim = iBarShift(s, tf, Desde, false);
+         if(lim < 1 || lim > n - 1) lim = n - 1;
+         lim = MathMin(lim, MaxBarras);
          string fn = s + "_" + IntegerToString(tf) + ".csv";
          int h = FileOpen(fn, FILE_WRITE | FILE_CSV | FILE_ANSI | FILE_COMMON, ',');
          if(h == INVALID_HANDLE) { Print("No se pudo crear ", fn, " error ", GetLastError()); continue; }
