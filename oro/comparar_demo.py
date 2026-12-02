@@ -2,6 +2,7 @@
 Uso:  python comparar_demo.py historial.html      (MT4: Historial de cuentas → clic derecho → Guardar como informe detallado)
       python comparar_demo.py historial.csv       (columnas: Ticket, Open Time, Type, Size, Item, Price, S/L, T/P, Close Time, Price, Commission, Swap, Profit, Comment)
 Agrupa por comentario (ORO-EA D/E/G/S/J/U y FXI JO/JD/JM/EO) y muestra operaciones, acierto y beneficio neto (con comisión y swap).
+"""
 import re, sys
 import pandas as pd
 
