@@ -101,7 +101,7 @@ footer{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);paddi
 <div class="wrap" id="app"></div>
 <script>
 const DATA = /*__DATA__*/null;
-const R = DATA.r, H = DATA.hist || [];
+const R = DATA.r, H = DATA.hist || [], O = DATA.oro;
 const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content; };
 const f2 = (v, d=2) => v == null ? 'n/d' : (v > 0 ? '+' : '') + Number(v).toFixed(d);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -210,6 +210,15 @@ function render(){
     app.append($(`<section class="panel"><div class="head"><h2>Historial de la puntuación compuesta</h2><span class="eyebrow">−2 a +2</span></div>
       <div class="legend"><span><i style="background:var(--s1)"></i>S&amp;P 500</span><span><i style="background:var(--s2)"></i>Nasdaq 100</span></div>
       ${line([{pts: H.map(h => [h.fecha, h.SPX_compuesta]), color: 'var(--s1)'}, {pts: H.map(h => [h.fecha, h.NDX_compuesta]), color: 'var(--s2)'}], {fmt: v => v.toFixed(1), zero: true})}</section>`));
+  }
+
+  // Oro y dólar (robots de MT4)
+  if (O){
+    const g = O.oro, ser = g.serie.map(([d, v]) => [d, v]);
+    app.append($(`<section class="panel"><div class="head"><h2>Oro y dólar · estrategias</h2><span class="eyebrow">XAUUSD · USDJPY · EURUSD · al ${esc(g.fecha)}</span></div>
+      <p class="note">Oro <b class="num">${g.cierre}</b> $ · ${f2(g.dd252 * 100)} % desde su máximo de 1 año · RSI(2) ${g.rsi2} · media de 200 sesiones ${g.sma200}</p>
+      <div class="grid g2"><div><ul class="alerts">${O.estrategias.map(e => `<li class="${e.senal_hoy ? 'media' : 'info'}"><div><b>${esc(e.nombre)}</b><span class="lvl">${e.senal_hoy ? 'SEÑAL HOY' : 'fuera'} · última señal ${esc(e.ultima_senal || '—')} · ${e.ops_ano} ops/año · acierto ${Math.round(e.acierto * 100)} % · ${e.R_medio >= 0 ? '+' : ''}${String(e.R_medio).replace('.', ',')} R medio</span></div></li>`).join('')}</ul></div><div>${line([{pts: ser, color: 'var(--s1)'}], {fmt: v => v.toFixed(0)})}</div></div>
+      <p class="note">${esc(O.nota)}</p></section>`));
   }
 
   // Detalle por pilar
