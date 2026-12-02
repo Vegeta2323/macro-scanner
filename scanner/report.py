@@ -148,7 +148,11 @@ def write_dashboard() -> Path:
     if sp.exists():
         df = pd.read_csv(sp)
         hist = df[["fecha", "SPX_compuesta", "NDX_compuesta"]].to_dict("records")
-    payload = json.dumps({"r": latest, "hist": hist}, ensure_ascii=False, default=str).replace("</", "<\\/")
+    oro = None
+    op = DATA / "oro.json"
+    if op.exists():
+        oro = json.loads(op.read_text(encoding="utf-8"))
+    payload = json.dumps({"r": latest, "hist": hist, "oro": oro}, ensure_ascii=False, default=str).replace("</", "<\\/")
     tpl = (ROOT / "scanner" / "dashboard_template.html").read_text(encoding="utf-8")
     SITE.mkdir(exist_ok=True)
     out = SITE / "index.html"

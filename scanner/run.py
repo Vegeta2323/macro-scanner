@@ -17,7 +17,7 @@ import pandas as pd
 
 from . import data_sources as ds
 from . import pillars as P
-from .config import CACHE, DATA, EVENTOS, REPORTS
+from .config import CACHE, DATA, EVENTOS, REPORTS, ROOT
 from .report import write_dashboard, write_markdown, write_pdf
 
 
@@ -144,6 +144,13 @@ def save_scores(res: dict):
     pd.concat([df, pd.DataFrame([row])]).to_csv(p, index=False)
 
 
+def actualizar_oro():
+    """Regenera data/oro.json (estado de las estrategias de oro y dólar) antes de escribir el tablero."""
+    import subprocess, sys
+    r = subprocess.run([sys.executable, "estado_oro.py"], cwd=ROOT / "oro", capture_output=True, text=True)
+    print("· Oro:", (r.stdout or r.stderr).strip().splitlines()[-1:] or "sin salida", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("modo", choices=["semanal", "diario"], nargs="?", default="semanal")
@@ -168,6 +175,7 @@ def main():
         md = write_markdown(res)
         pdf = write_pdf(md)
         save_scores(res)
+        actualizar_oro()
         write_dashboard()
         print(f"Informe: {md}\nPDF: {pdf}")
     else:
@@ -179,6 +187,7 @@ def main():
             print(f"ALERTAS ({len(importantes)}): {p}")
         else:
             print("Sin cambios importantes.")
+        actualizar_oro()
         write_dashboard()
     for idx in ("SPX", "NDX"):
         c = res["compuesto"][idx]
