@@ -58,8 +58,8 @@ class P:
 
 def senal(d, p: P) -> pd.Series:
     s = p.senal
-    if s == "rsi2<10":   x = d.RSI2 < 10
-    elif s == "rsi2>90": x = d.RSI2 > 90
+    if s.startswith("rsi2<"):   x = d.RSI2 < float(s[5:])
+    elif s.startswith("rsi2>"): x = d.RSI2 > float(s[5:])
     elif s.startswith("rebote"):                                      # p. ej. "rebote5_60": +5 % desde el mínimo de 60
         u, n = s[6:].split("_"); u = float(u) / 100
         up = d[f"UP{n}"]; x = (up >= u) & (up.shift() < u)
