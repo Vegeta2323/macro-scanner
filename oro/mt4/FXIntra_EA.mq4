@@ -8,21 +8,26 @@
 //| pequena (ver oro/informe_intradia_fx.md). Solo demo.             |
 //|                                                                  |
 //|  JO  compra USDJPY : cierre rompe el maximo de la vela de las    |
-//|      07:00 UTC (08-11 UTC). Stop 1,5 ATR, objetivo 4R, 24 velas  |
+//|      07:00 UTC (08-11 UTC). Stop 2 ATR, objetivo 4R, 24 velas    |
 //|  JD  compra USDJPY : cierre rompe el maximo de 20 velas.         |
-//|      Stop 1,5 ATR, objetivo 4R, 24 velas                         |
+//|      Stop 2 ATR, objetivo 4R, 24 velas                           |
 //|  JM  compra USDJPY : cierre rompe el maximo de 55 velas, 07-16   |
-//|      UTC. Stop 1,5 ATR, objetivo 4R, 48 velas                    |
+//|      UTC. Stop 2 ATR, objetivo 4R, 48 velas                      |
+//| v1.10 (2-12-2026): una sola compra de USDJPY a la vez (prioridad |
+//|      JM > JO > JD) y stop de 2 ATR, segun 22 anos de datos.      |
 //|  EO  VENTA  EURUSD : cierre rompe el minimo de la vela de las    |
 //|      07:00 UTC (08-11 UTC). Stop 2 ATR, objetivo 4R, 24 velas    |
 //| No se cierra al final del dia (modo "libre" del backtest).       |
 //| Se adjunta a UN grafico (p. ej. USDJPY H1) y opera los 2 pares.  |
 //+------------------------------------------------------------------+
 #property copyright "macro-scanner (oro/)"
-#property version   "1.00"
+#property version   "1.10"
 #property strict
 
 input double RiesgoPct       = 0.25;    // Riesgo por operacion (% del equity)
+input bool   UnaCompraUSDJPY = true;    // Solo una compra de USDJPY abierta a la vez entre JO, JD y JM (prioridad JM > JO > JD)
+input double StopATRUSDJPY   = 2.0;     // Stop de JO, JD y JM en multiplos de ATR(14) de 1 hora
+input double TopeCompraUSDJPY = 0.0;    // No comprar USDJPY por encima de este precio (0 = sin tope; p. ej. zona de intervencion)
 input bool   ActJO           = true;    // Activar JO (compra USDJPY, ruptura apertura de Londres)
 input bool   ActJD           = true;    // Activar JD (compra USDJPY, maximo de 20 velas)
 input bool   ActJM           = true;    // Activar JM (compra USDJPY, maximo de 55 velas, 07-16 UTC)
@@ -95,6 +100,7 @@ int OnInit()
    string eur = (SimboloEURUSD != "" ? SimboloEURUSD : "EURUSD" + suf);
    g_sym[0] = g_sym[1] = g_sym[2] = jpy; g_sym[3] = eur;
    g_act[0] = ActJO; g_act[1] = ActJD; g_act[2] = ActJM; g_act[3] = ActEO;
+   g_k[0] = g_k[1] = g_k[2] = StopATRUSDJPY;
    for(int k = 0; k < NE; k++)
      {
       g_magic[k] = MagicBase * 10 + k + 1;
@@ -133,8 +139,10 @@ void NuevaVela(datetime t0)
    ActualizarPico();
    RevisarCierres();
    bool ventana = (TimeCurrent() - t0 <= VentanaMin * 60) || IsTesting();
-   for(int k = 0; k < NE; k++)
+   int orden[NE] = {2, 0, 1, 3};          // prioridad JM > JO > JD (como en el backtest); EO es independiente
+   for(int z = 0; z < NE; z++)
      {
+      int k = orden[z];
       if(!g_act[k]) continue;
       string s = g_sym[k];
       if(IsTesting() && s != Symbol()) continue;
@@ -146,11 +154,17 @@ void NuevaVela(datetime t0)
          g_tk[k] = -1;
         }
       if(g_freno || !ventana) continue;
+      if(UnaCompraUSDJPY && k <= 2 && OtraCompraAbierta(k)) continue;
       string why = "";
       if(Senal(k, why))
         {
          Avisar("FXI SENAL " + g_id[k] + " " + (g_dir[k] == 1 ? "COMPRA " : "VENTA ") + s + ": " + why);
-         if(!SoloAlertas) Abrir(k);
+         if(!SoloAlertas)
+           {
+            if(k <= 2 && TopeCompraUSDJPY > 0 && MarketInfo(s, MODE_ASK) >= TopeCompraUSDJPY)
+               Avisar("FXI " + g_id[k] + ": precio por encima del tope de compra (" + DoubleToString(TopeCompraUSDJPY, 3) + "), no se abre.");
+            else Abrir(k);
+           }
         }
      }
    if(LatidoDiario && !IsTesting() && TimeHour(t0) == 0)
@@ -216,6 +230,12 @@ bool Senal(int k, string &why)
   }
 
 //+------------------------------------------------------------------+
+bool OtraCompraAbierta(int k)
+  {
+   for(int q = 0; q <= 2; q++) if(q != k && BuscarOrden(q) >= 0) return true;
+   return false;
+  }
+
 int BuscarOrden(int k)
   {
    for(int i = OrdersTotal() - 1; i >= 0; i--)

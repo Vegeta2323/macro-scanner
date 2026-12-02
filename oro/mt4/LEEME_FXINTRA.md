@@ -7,9 +7,11 @@
 ## Estrategias (todas con la vela de 1 hora cerrada, orden de mercado a la apertura siguiente, sin cierre al final del día)
 | | Dirección | Entrada | Stop | Objetivo | Tiempo máx. |
 |---|---|---|---|---|---|
-| **JO** | Compra USDJPY | Cierre rompe el máximo de la vela de las 07:00 UTC (entre 08 y 11 UTC) | 1,5 ATR | 4R | 24 velas |
-| **JD** | Compra USDJPY | Cierre rompe el máximo de las 20 velas anteriores | 1,5 ATR | 4R | 24 velas |
-| **JM** | Compra USDJPY | Cierre rompe el máximo de las 55 velas anteriores, entre 07 y 16 UTC | 1,5 ATR | 4R | 48 velas |
+| **JO** | Compra USDJPY | Cierre rompe el máximo de la vela de las 07:00 UTC (entre 08 y 11 UTC) | 2 ATR | 4R | 24 velas |
+| **JD** | Compra USDJPY | Cierre rompe el máximo de las 20 velas anteriores | 2 ATR | 4R | 24 velas |
+| **JM** | Compra USDJPY | Cierre rompe el máximo de las 55 velas anteriores, entre 07 y 16 UTC | 2 ATR | 4R | 48 velas |
+
+**v1.10 (2-12-2026):** solo **una compra de USDJPY abierta a la vez** entre JO, JD y JM (si coinciden, entra JM, luego JO, luego JD) y stop de **2 ATR**. Input opcional `TopeCompraUSDJPY` (0 = desactivado) para no comprar por encima de un precio, por ejemplo en zona de intervención.
 | **EO** | **Venta EURUSD** | Cierre rompe el mínimo de la vela de las 07:00 UTC (entre 08 y 11 UTC) | 2 ATR | 4R | 24 velas |
 
 Hora del servidor LiteFinance = UTC+2 en invierno y UTC+3 en verano. El robot hace la conversión solo (`DesfaseInvierno = 2`).

@@ -109,3 +109,23 @@ Datos: velas de 1 hora de EURUSD y USDJPY exportadas desde el MT4 de LiteFinance
 - El objetivo 1:4 solo se alcanza el 7-16 % de las veces; la mayoría de las ganadoras se cierran por tiempo con +1 a +2 R.
 - En 2005-2012 (dólar débil frente al yen) la ventaja de JD y JM era nula: depende del régimen.
 - **No se recomienda añadir estas estrategias al robot con dinero real.** Si se quisiera, solo como experimento en demo con riesgo del 0,25 %.
+
+
+---
+## Revisión tras la primera pérdida en demo (2-12-2026)
+**Qué pasó:** a las 08:00 UTC el USDJPY cerró en 161,041, por encima del máximo de la vela de las 07:00 (160,863) y de los máximos de 20 y 55 velas (160,896). **JO, JD y JM dieron señal en la misma vela** y abrieron tres compras de 0,18 lotes a 161,046 (09:00 UTC), cada una con stop en 160,826 (1,5 ATR). El precio subió hasta 161,478 (+2 R) y a las 13:00 UTC cayó en minutos hasta 160,800, saltando los tres stops (−25 $ cada una, −0,76 % de la cuenta), y volvió a 161,2. Las entradas siguieron exactamente las reglas del backtest.
+**Contexto (2-12-2026, fuentes de prensa, por verificar):** el USDJPY está en "zona de intervención". La ministra de Finanzas, Katayama, dijo estar lista para "acciones audaces"; ING ve más riesgo de intervención si sube rápido a 162; Citi espera intervención cerca de 162, con posible caída a 155. Las intervenciones de julio y septiembre bajaron el par más de un 4 %.
+
+**Pruebas con 22 años (`analiza_perdida.py`, `analiza_filtro_max.py`):**
+| Cambio | R medio (A / B / C) | R al año | Peor caída | Prob. perder un año (0,25 %) |
+|---|---|---|---|---|
+| Como estaba (hasta 3 compras a la vez, 1,5 ATR) | +0,11 (0,05 / 0,16 / 0,14) | 34,6 | −117 R | — |
+| Una sola compra a la vez, 1,5 ATR | +0,12 (0,06 / 0,13 / 0,15) | 20,3 | −64 R | 22 % |
+| **Una sola compra a la vez, 2 ATR (elegido)** | **+0,12 (0,08 / 0,13 / 0,16)** | 19,0 | **−47 R** | **18 %** |
+| + solo si el USDJPY está a ≤1 % de su máximo de 1 año | +0,26 (0,29 / 0,17 / 0,29) | 6,4 | −18 R | 24 % |
+
+- Que entren 2 o 3 estrategias a la vez **no es peor por operación** (+0,17 y +0,13 R), pero triplica el riesgo en una sola idea: la caída máxima se duplica. Por eso se limita a una compra a la vez.
+- El stop de 2 ATR mejora la relación beneficio/caída en los tres periodos (acierto del 34 % al 41 %, años positivos de 15 a 17 de 22).
+- Comprar rupturas **cerca del máximo de 1 año es lo que mejor funciona** (+0,39 R en los tres periodos), justo lo contrario de lo que sugiere la intuición. Pero opera tan poco (16-25 veces al año) que el beneficio total no mejora; no se usa como filtro obligatorio.
+- Monte Carlo de la versión elegida al 0,25 %: +4,5 % anual de mediana, peor 5 % de los años −3,4 %, caída mediana −2,6 % (peor 5 %: −6,1 %).
+- Riesgo de intervención: en el histórico, las rupturas en máximos siguieron funcionando incluso en 2022 y 2024 (años con intervenciones), pero una intervención puede saltar el stop con hueco y perder más de 1 R. El EA tiene ahora `TopeCompraUSDJPY` (desactivado por defecto) por si el usuario quiere evitar compras en esa zona.
