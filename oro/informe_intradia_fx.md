@@ -135,7 +135,7 @@ Datos: velas de 1 hora de EURUSD y USDJPY exportadas desde el MT4 de LiteFinance
 **Qué pasó (hora UTC; gráfico en `resultados/usdjpy_perdidas_4dic.png`):**
 - 2-12, 09:00: tres compras a 161,046 (JO+JD+JM en la misma vela). Stop saltado a las 13:13 por una caída de 60 pips tras datos de EE. UU. (ya corregido en la v1.10: una sola compra a la vez).
 - 4-12, 02:00: compra JD a 161,078 sobre un máximo de 1 h en plena sesión asiática; el precio se dio la vuelta de inmediato y saltó el stop (160,743) a las 05:30.
-- 4-12, 09:00: compra JM a 161,094; cuatro horas de rango bajo 161,1 y, a las 13:30, el informe de empleo (NFP) llevó el par de 161,02 a 160,49 en 15 minutos: stop en 160,800. La venta de EURUSD (EO) cayó en la misma vela (+ pérdida de 10,92 $).
+- 4-12, 09:00: compra JO a 161,094 (cierre 161,095 sobre el máximo de las 07 UTC); cuatro horas de rango bajo 161,1 y, a las 13:30, el informe de empleo (NFP) llevó el par de 161,02 a 160,49 en 15 minutos: stop en 160,800. La venta de EURUSD (EO), abierta a las 12:00 UTC con stop de 9 pips, cayó en la misma vela (−10,92 $). Nota: las horas del registro de Expertos son las del reloj de Windows (Bogotá), no las del servidor..
 - Las cinco entradas se hicieron en el mismo techo (161,05-161,10), por debajo del máximo del 2-12 (161,48) y en la zona de riesgo de intervención.
 - Las tres órdenes manuales de oro (venta en 3.735,19 de una señal de un canal de Telegram) saltaron el stop: −90 $. No eran del robot.
 
