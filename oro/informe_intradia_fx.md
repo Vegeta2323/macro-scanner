@@ -129,3 +129,27 @@ Datos: velas de 1 hora de EURUSD y USDJPY exportadas desde el MT4 de LiteFinance
 - Comprar rupturas **cerca del máximo de 1 año es lo que mejor funciona** (+0,39 R en los tres periodos), justo lo contrario de lo que sugiere la intuición. Pero opera tan poco (16-25 veces al año) que el beneficio total no mejora; no se usa como filtro obligatorio.
 - Monte Carlo de la versión elegida al 0,25 %: +4,5 % anual de mediana, peor 5 % de los años −3,4 %, caída mediana −2,6 % (peor 5 %: −6,1 %).
 - Riesgo de intervención: en el histórico, las rupturas en máximos siguieron funcionando incluso en 2022 y 2024 (años con intervenciones), pero una intervención puede saltar el stop con hueco y perder más de 1 R. El EA tiene ahora `TopeCompraUSDJPY` (desactivado por defecto) por si el usuario quiere evitar compras en esa zona.
+
+---
+## Revisión del 4-12-2026: dos pérdidas más de USDJPY y prueba de reformulaciones (`reformula_usdjpy.py`)
+**Qué pasó (hora UTC; gráfico en `resultados/usdjpy_perdidas_4dic.png`):**
+- 2-12, 09:00: tres compras a 161,046 (JO+JD+JM en la misma vela). Stop saltado a las 13:13 por una caída de 60 pips tras datos de EE. UU. (ya corregido en la v1.10: una sola compra a la vez).
+- 4-12, 02:00: compra JD a 161,078 sobre un máximo de 1 h en plena sesión asiática; el precio se dio la vuelta de inmediato y saltó el stop (160,743) a las 05:30.
+- 4-12, 09:00: compra JM a 161,094; cuatro horas de rango bajo 161,1 y, a las 13:30, el informe de empleo (NFP) llevó el par de 161,02 a 160,49 en 15 minutos: stop en 160,800. La venta de EURUSD (EO) cayó en la misma vela (+ pérdida de 10,92 $).
+- Las cinco entradas se hicieron en el mismo techo (161,05-161,10), por debajo del máximo del 2-12 (161,48) y en la zona de riesgo de intervención.
+- Las tres órdenes manuales de oro (venta en 3.735,19 de una señal de un canal de Telegram) saltaron el stop: −90 $. No eran del robot.
+
+**Pruebas con 22 años (≈35 variantes, todas con compras de USDJPY, una a la vez, stop 2 ATR, 3 periodos A/B/C). Referencia v1.10: +0,122 R por operación (A +0,08 / B +0,13 / C +0,16), 155 operaciones al año, acierto 41 %, caída −47 R, racha de 15 pérdidas.**
+| Cambio | R medio (A / B / C) | Caída | Lectura |
+|---|---|---|---|
+| Esperar 12 / 24 / 48 / 96 h tras un stop | +0,16 / +0,13 / +0,12 / +0,19 | −36 / −44 / −44 / −18 R | **Ruido**: el resultado salta de un valor a otro sin tendencia; no se adopta |
+| No comprar picos (vela > 1,2-2 ATR, precio > 2-4 ATR sobre la EMA50, subida > 3-5 ATR en 24 velas) | +0,08 a +0,12 | −32 a −54 R | Nada supera a la referencia |
+| Cerrar todo a las 12:00-13:00 UTC | +0,04 | −39 R | Destruye la ventaja |
+| No abrir entre 11 y 14 UTC | +0,105 | −39 R | Peor |
+| **Cerrar y no abrir antes del NFP** | +0,118 | −44 R | Igual que sin filtro. Las 100 operaciones que estaban abiertas en un NFP rindieron **+0,85 R de media** (A +0,99 / B +1,07 / C +0,64) frente a +0,10 el resto: el NFP, de media, ayuda a esta estrategia; el 4-12 fue el lado malo del azar |
+| Objetivo 1,5R / 2R / 3R | +0,07 / +0,09 / +0,11 | −33 a −48 R | Peor que 4R |
+| Stop móvil 2 / 3 / 4 ATR | +0,05 / +0,11 / +0,15 | −54 / −53 / −66 R | Más caída; 4 ATR rinde algo más por operación pero con peor racha |
+| Stop a cero al llegar a +1R / +1,5R | +0,116 / +0,119 | −42 R | Igual |
+| Solo a ≤1 % del máximo de 1 año | +0,256 (+0,27 / +0,12 / +0,32) | −22 R | La mejor por operación, pero solo 31 operaciones al año y 11/17 años positivos |
+
+**Conclusión:** ninguna reformulación mejora de forma robusta la v1.10. Con ~35 variantes probadas, elegir la "mejor" sería sobreajustar. La ventaja de esta estrategia es pequeña (+0,12 R por operación, ≈ +4,7 % anual al 0,25 % de riesgo) y con muchas pérdidas seguidas: cinco stops en tres días caben en lo normal (racha histórica de 15). No se cambia el EA. Lo único defendible es una decisión de riesgo, no de beneficio: mientras el par esté en la zona de intervención (160-162), poner `TopeCompraUSDJPY` (p. ej. 160,90) para no comprar en el techo; el histórico no lo respalda (comprar cerca de máximos fue lo mejor), pero evita el riesgo de un hueco por intervención.
